@@ -1,0 +1,2310 @@
+{
+  "options": {
+    "type": "directed",
+    "multi": false,
+    "allowSelfLoops": false
+  },
+  "attributes": {},
+  "nodes": [
+    {
+      "key": "core/camera.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/captors/captor.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/captors/mouse.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/captors/touch.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/drag-manager.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/edge-groups.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/event-handlers.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/fit-extent.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/gesture-hint.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/hover-resolver.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/interactive-kinds.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/label-events.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/label-renderer.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/labels.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/sdf-atlas.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/sigma-internals.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/state-manager.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "core/styles.ts",
+      "attributes": {
+        "kind": "core"
+      }
+    },
+    {
+      "key": "index-bundle.ts",
+      "attributes": {
+        "kind": "root"
+      }
+    },
+    {
+      "key": "index.ts",
+      "attributes": {
+        "kind": "root"
+      }
+    },
+    {
+      "key": "primitives/index.ts",
+      "attributes": {
+        "kind": "primitives"
+      }
+    },
+    {
+      "key": "primitives/parser.ts",
+      "attributes": {
+        "kind": "primitives"
+      }
+    },
+    {
+      "key": "primitives/registry.ts",
+      "attributes": {
+        "kind": "primitives"
+      }
+    },
+    {
+      "key": "primitives/schema.ts",
+      "attributes": {
+        "kind": "primitives"
+      }
+    },
+    {
+      "key": "primitives/types.ts",
+      "attributes": {
+        "kind": "primitives"
+      }
+    },
+    {
+      "key": "rendering/bucket.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/data-texture.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edge-data-texture.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/extremities/arrow.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/extremities/bar.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/extremities/circle.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/extremities/diamond.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/extremities/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/extremities/square.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/factory.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/frame-pass.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/generator.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/labels/background.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/labels/base.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/labels/factory.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/labels/generator.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/labels/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/labels/shared-shader-glsl.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/layers/color-value.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/layers/dashed.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/layers/gradient.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/layers/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/layers/plain.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/path-attribute-texture.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/paths/curved.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/paths/curvedS.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/paths/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/paths/line.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/paths/loop.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/paths/step.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/paths/stepCurved.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/shared-glsl.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/edges/types.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/frame-texture.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/gl-state-guard.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/glsl.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/node-data-texture.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/attachments/attachment-converter.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/attachments/attachment-manager.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/attachments/attachment-program.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/attachments/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/backdrops/factory.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/backdrops/generator.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/backdrops/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/factory.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/generator.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/labels/background.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/labels/base.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/labels/factory.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/labels/frame-pass.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/labels/generator.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/labels/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/layers/fill.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/layers/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/shapes/circle.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/shapes/diamond.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/shapes/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/shapes/instance-registry.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/shapes/rectangle.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/shapes/square.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/shapes/triangle.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/nodes/types.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/program.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/shapes/index.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "rendering/utils.ts",
+      "attributes": {
+        "kind": "rendering"
+      }
+    },
+    {
+      "key": "settings.ts",
+      "attributes": {
+        "kind": "root"
+      }
+    },
+    {
+      "key": "sigma.ts",
+      "attributes": {
+        "kind": "root"
+      }
+    },
+    {
+      "key": "types.ts",
+      "attributes": {
+        "kind": "root"
+      }
+    },
+    {
+      "key": "types/options.ts",
+      "attributes": {
+        "kind": "types"
+      }
+    },
+    {
+      "key": "types/styles.ts",
+      "attributes": {
+        "kind": "types"
+      }
+    },
+    {
+      "key": "utils/animate.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/colors.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/coordinates.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/data.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/display-data.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/easings.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/fragments.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/graph.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/index.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/matrices.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/misc.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/normalization.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    },
+    {
+      "key": "utils/shelf-atlas.ts",
+      "attributes": {
+        "kind": "utils"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source": "core/camera.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/camera.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "core/captors/captor.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "core/captors/captor.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/captors/mouse.ts",
+      "target": "core/captors/captor.ts"
+    },
+    {
+      "source": "core/captors/mouse.ts",
+      "target": "settings.ts"
+    },
+    {
+      "source": "core/captors/mouse.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "core/captors/mouse.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/captors/touch.ts",
+      "target": "core/captors/captor.ts"
+    },
+    {
+      "source": "core/captors/touch.ts",
+      "target": "settings.ts"
+    },
+    {
+      "source": "core/captors/touch.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "core/captors/touch.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/captors/touch.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "core/drag-manager.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/event-handlers.ts",
+      "target": "core/captors/captor.ts"
+    },
+    {
+      "source": "core/event-handlers.ts",
+      "target": "core/captors/mouse.ts"
+    },
+    {
+      "source": "core/event-handlers.ts",
+      "target": "core/captors/touch.ts"
+    },
+    {
+      "source": "core/event-handlers.ts",
+      "target": "core/edge-groups.ts"
+    },
+    {
+      "source": "core/event-handlers.ts",
+      "target": "core/interactive-kinds.ts"
+    },
+    {
+      "source": "core/event-handlers.ts",
+      "target": "core/sigma-internals.ts"
+    },
+    {
+      "source": "core/event-handlers.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/fit-extent.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/fit-extent.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "core/gesture-hint.ts",
+      "target": "settings.ts"
+    },
+    {
+      "source": "core/gesture-hint.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "core/hover-resolver.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/hover-resolver.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "core/interactive-kinds.ts",
+      "target": "core/label-events.ts"
+    },
+    {
+      "source": "core/interactive-kinds.ts",
+      "target": "core/sigma-internals.ts"
+    },
+    {
+      "source": "core/interactive-kinds.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/interactive-kinds.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "core/label-events.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/label-renderer.ts",
+      "target": "core/interactive-kinds.ts"
+    },
+    {
+      "source": "core/label-renderer.ts",
+      "target": "core/labels.ts"
+    },
+    {
+      "source": "core/label-renderer.ts",
+      "target": "core/sigma-internals.ts"
+    },
+    {
+      "source": "core/label-renderer.ts",
+      "target": "core/styles.ts"
+    },
+    {
+      "source": "core/label-renderer.ts",
+      "target": "primitives/index.ts"
+    },
+    {
+      "source": "core/label-renderer.ts",
+      "target": "rendering/index.ts"
+    },
+    {
+      "source": "core/label-renderer.ts",
+      "target": "rendering/nodes/attachments/index.ts"
+    },
+    {
+      "source": "core/label-renderer.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/label-renderer.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "core/labels.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "core/drag-manager.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "core/hover-resolver.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "core/interactive-kinds.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "core/state-manager.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "core/styles.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "primitives/index.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "rendering/index.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "settings.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/sigma-internals.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "core/state-manager.ts",
+      "target": "core/interactive-kinds.ts"
+    },
+    {
+      "source": "core/state-manager.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "core/state-manager.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "core/styles.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "core/styles.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "core/styles.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "core/camera.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "core/captors/mouse.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "core/captors/touch.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "core/sdf-atlas.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "primitives/index.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "rendering/index.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "settings.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "index-bundle.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "index.ts",
+      "target": "core/camera.ts"
+    },
+    {
+      "source": "index.ts",
+      "target": "core/captors/mouse.ts"
+    },
+    {
+      "source": "index.ts",
+      "target": "core/captors/touch.ts"
+    },
+    {
+      "source": "index.ts",
+      "target": "core/sdf-atlas.ts"
+    },
+    {
+      "source": "index.ts",
+      "target": "primitives/types.ts"
+    },
+    {
+      "source": "index.ts",
+      "target": "rendering/index.ts"
+    },
+    {
+      "source": "index.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "index.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "index.ts",
+      "target": "utils/easings.ts"
+    },
+    {
+      "source": "primitives/index.ts",
+      "target": "primitives/parser.ts"
+    },
+    {
+      "source": "primitives/index.ts",
+      "target": "primitives/registry.ts"
+    },
+    {
+      "source": "primitives/index.ts",
+      "target": "primitives/schema.ts"
+    },
+    {
+      "source": "primitives/index.ts",
+      "target": "primitives/types.ts"
+    },
+    {
+      "source": "primitives/parser.ts",
+      "target": "primitives/types.ts"
+    },
+    {
+      "source": "primitives/parser.ts",
+      "target": "rendering/index.ts"
+    },
+    {
+      "source": "primitives/parser.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "primitives/registry.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "primitives/schema.ts",
+      "target": "primitives/registry.ts"
+    },
+    {
+      "source": "primitives/schema.ts",
+      "target": "rendering/index.ts"
+    },
+    {
+      "source": "primitives/types.ts",
+      "target": "rendering/index.ts"
+    },
+    {
+      "source": "rendering/data-texture.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "rendering/edge-data-texture.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/arrow.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/bar.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/circle.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/diamond.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/index.ts",
+      "target": "rendering/edges/extremities/arrow.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/index.ts",
+      "target": "rendering/edges/extremities/bar.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/index.ts",
+      "target": "rendering/edges/extremities/circle.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/index.ts",
+      "target": "rendering/edges/extremities/diamond.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/index.ts",
+      "target": "rendering/edges/extremities/square.ts"
+    },
+    {
+      "source": "rendering/edges/extremities/square.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "rendering/edges/frame-pass.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "rendering/edges/generator.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "rendering/edges/labels/index.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "rendering/edges/path-attribute-texture.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "rendering/nodes/index.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/edges/factory.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "rendering/edges/generator.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "rendering/edges/path-attribute-texture.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "rendering/frame-texture.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "rendering/nodes/generator.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "rendering/nodes/index.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/frame-pass.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/edges/generator.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/edges/generator.ts",
+      "target": "rendering/edges/path-attribute-texture.ts"
+    },
+    {
+      "source": "rendering/edges/generator.ts",
+      "target": "rendering/edges/shared-glsl.ts"
+    },
+    {
+      "source": "rendering/edges/generator.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/generator.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/edges/generator.ts",
+      "target": "rendering/nodes/generator.ts"
+    },
+    {
+      "source": "rendering/edges/generator.ts",
+      "target": "rendering/nodes/index.ts"
+    },
+    {
+      "source": "rendering/edges/generator.ts",
+      "target": "rendering/shapes/index.ts"
+    },
+    {
+      "source": "rendering/edges/generator.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/extremities/index.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/factory.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/frame-pass.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/generator.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/labels/background.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/labels/factory.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/labels/generator.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/layers/index.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/paths/index.ts"
+    },
+    {
+      "source": "rendering/edges/index.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "core/sdf-atlas.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "rendering/edges/labels/base.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "rendering/edges/labels/shared-shader-glsl.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "rendering/edges/layers/index.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "rendering/edges/path-attribute-texture.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "rendering/edges/labels/background.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/edges/labels/base.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "core/sdf-atlas.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "rendering/edges/labels/base.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "rendering/edges/labels/generator.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "rendering/edges/layers/index.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "rendering/edges/path-attribute-texture.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "rendering/nodes/labels/base.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/edges/labels/factory.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "rendering/edges/labels/generator.ts",
+      "target": "core/sdf-atlas.ts"
+    },
+    {
+      "source": "rendering/edges/labels/generator.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/edges/labels/generator.ts",
+      "target": "rendering/edges/labels/shared-shader-glsl.ts"
+    },
+    {
+      "source": "rendering/edges/labels/generator.ts",
+      "target": "rendering/edges/layers/index.ts"
+    },
+    {
+      "source": "rendering/edges/labels/generator.ts",
+      "target": "rendering/edges/path-attribute-texture.ts"
+    },
+    {
+      "source": "rendering/edges/labels/generator.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/labels/generator.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/labels/index.ts",
+      "target": "rendering/edges/labels/background.ts"
+    },
+    {
+      "source": "rendering/edges/labels/index.ts",
+      "target": "rendering/edges/labels/base.ts"
+    },
+    {
+      "source": "rendering/edges/labels/index.ts",
+      "target": "rendering/edges/labels/factory.ts"
+    },
+    {
+      "source": "rendering/edges/labels/index.ts",
+      "target": "rendering/edges/labels/generator.ts"
+    },
+    {
+      "source": "rendering/edges/labels/shared-shader-glsl.ts",
+      "target": "rendering/edges/shared-glsl.ts"
+    },
+    {
+      "source": "rendering/edges/labels/shared-shader-glsl.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/labels/shared-shader-glsl.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/edges/labels/shared-shader-glsl.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/layers/color-value.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/layers/color-value.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "rendering/edges/layers/dashed.ts",
+      "target": "rendering/edges/layers/color-value.ts"
+    },
+    {
+      "source": "rendering/edges/layers/dashed.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/layers/dashed.ts",
+      "target": "rendering/nodes/index.ts"
+    },
+    {
+      "source": "rendering/edges/layers/dashed.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/layers/gradient.ts",
+      "target": "rendering/edges/layers/color-value.ts"
+    },
+    {
+      "source": "rendering/edges/layers/gradient.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/layers/index.ts",
+      "target": "rendering/edges/layers/color-value.ts"
+    },
+    {
+      "source": "rendering/edges/layers/index.ts",
+      "target": "rendering/edges/layers/dashed.ts"
+    },
+    {
+      "source": "rendering/edges/layers/index.ts",
+      "target": "rendering/edges/layers/gradient.ts"
+    },
+    {
+      "source": "rendering/edges/layers/index.ts",
+      "target": "rendering/edges/layers/plain.ts"
+    },
+    {
+      "source": "rendering/edges/layers/plain.ts",
+      "target": "rendering/edges/layers/color-value.ts"
+    },
+    {
+      "source": "rendering/edges/layers/plain.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/path-attribute-texture.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/edges/paths/curved.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/paths/curved.ts",
+      "target": "rendering/nodes/index.ts"
+    },
+    {
+      "source": "rendering/edges/paths/curvedS.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/paths/curvedS.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/paths/index.ts",
+      "target": "rendering/edges/paths/curved.ts"
+    },
+    {
+      "source": "rendering/edges/paths/index.ts",
+      "target": "rendering/edges/paths/curvedS.ts"
+    },
+    {
+      "source": "rendering/edges/paths/index.ts",
+      "target": "rendering/edges/paths/line.ts"
+    },
+    {
+      "source": "rendering/edges/paths/index.ts",
+      "target": "rendering/edges/paths/loop.ts"
+    },
+    {
+      "source": "rendering/edges/paths/index.ts",
+      "target": "rendering/edges/paths/step.ts"
+    },
+    {
+      "source": "rendering/edges/paths/index.ts",
+      "target": "rendering/edges/paths/stepCurved.ts"
+    },
+    {
+      "source": "rendering/edges/paths/line.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/paths/loop.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/paths/step.ts",
+      "target": "rendering/edges/shared-glsl.ts"
+    },
+    {
+      "source": "rendering/edges/paths/step.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/paths/step.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/paths/stepCurved.ts",
+      "target": "rendering/edges/shared-glsl.ts"
+    },
+    {
+      "source": "rendering/edges/paths/stepCurved.ts",
+      "target": "rendering/edges/types.ts"
+    },
+    {
+      "source": "rendering/edges/paths/stepCurved.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/edges/types.ts",
+      "target": "rendering/nodes/index.ts"
+    },
+    {
+      "source": "rendering/edges/types.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/edges/types.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/glsl.ts",
+      "target": "rendering/nodes/index.ts"
+    },
+    {
+      "source": "rendering/glsl.ts",
+      "target": "rendering/shapes/index.ts"
+    },
+    {
+      "source": "rendering/glsl.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/bucket.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/edge-data-texture.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/edges/index.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/frame-texture.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/gl-state-guard.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/node-data-texture.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/nodes/index.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/shapes/index.ts"
+    },
+    {
+      "source": "rendering/index.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/node-data-texture.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/node-data-texture.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-converter.ts",
+      "target": "primitives/index.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-manager.ts",
+      "target": "primitives/index.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-manager.ts",
+      "target": "rendering/nodes/attachments/attachment-converter.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-manager.ts",
+      "target": "rendering/nodes/attachments/attachment-program.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-manager.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-program.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-program.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-program.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-program.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-program.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/attachment-program.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/index.ts",
+      "target": "rendering/nodes/attachments/attachment-converter.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/index.ts",
+      "target": "rendering/nodes/attachments/attachment-manager.ts"
+    },
+    {
+      "source": "rendering/nodes/attachments/index.ts",
+      "target": "rendering/nodes/attachments/attachment-program.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "rendering/nodes/backdrops/generator.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "rendering/nodes/generator.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "rendering/shapes/index.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/factory.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/generator.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/generator.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/generator.ts",
+      "target": "rendering/nodes/generator.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/generator.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/generator.ts",
+      "target": "rendering/shapes/index.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/generator.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/index.ts",
+      "target": "rendering/nodes/backdrops/factory.ts"
+    },
+    {
+      "source": "rendering/nodes/backdrops/index.ts",
+      "target": "rendering/nodes/backdrops/generator.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "rendering/nodes/attachments/index.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "rendering/nodes/backdrops/index.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "rendering/nodes/generator.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "rendering/nodes/labels/index.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "rendering/shapes/index.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/nodes/factory.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "rendering/nodes/generator.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/nodes/generator.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/generator.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/generator.ts",
+      "target": "rendering/shapes/index.ts"
+    },
+    {
+      "source": "rendering/nodes/index.ts",
+      "target": "rendering/nodes/attachments/index.ts"
+    },
+    {
+      "source": "rendering/nodes/index.ts",
+      "target": "rendering/nodes/backdrops/index.ts"
+    },
+    {
+      "source": "rendering/nodes/index.ts",
+      "target": "rendering/nodes/factory.ts"
+    },
+    {
+      "source": "rendering/nodes/index.ts",
+      "target": "rendering/nodes/generator.ts"
+    },
+    {
+      "source": "rendering/nodes/index.ts",
+      "target": "rendering/nodes/labels/index.ts"
+    },
+    {
+      "source": "rendering/nodes/index.ts",
+      "target": "rendering/nodes/layers/index.ts"
+    },
+    {
+      "source": "rendering/nodes/index.ts",
+      "target": "rendering/nodes/shapes/index.ts"
+    },
+    {
+      "source": "rendering/nodes/index.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/background.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/background.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/background.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/background.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/background.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/background.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/base.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/base.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/base.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/factory.ts",
+      "target": "core/sdf-atlas.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/factory.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/factory.ts",
+      "target": "rendering/nodes/labels/base.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/factory.ts",
+      "target": "rendering/nodes/labels/generator.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/factory.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/factory.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/factory.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/factory.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/factory.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/frame-pass.ts",
+      "target": "rendering/data-texture.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/frame-pass.ts",
+      "target": "rendering/frame-texture.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/frame-pass.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/frame-pass.ts",
+      "target": "rendering/nodes/generator.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/frame-pass.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/frame-pass.ts",
+      "target": "rendering/program.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/frame-pass.ts",
+      "target": "rendering/shapes/index.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/frame-pass.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/frame-pass.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/generator.ts",
+      "target": "core/sdf-atlas.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/generator.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/generator.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/index.ts",
+      "target": "rendering/nodes/labels/background.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/index.ts",
+      "target": "rendering/nodes/labels/base.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/index.ts",
+      "target": "rendering/nodes/labels/factory.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/index.ts",
+      "target": "rendering/nodes/labels/frame-pass.ts"
+    },
+    {
+      "source": "rendering/nodes/labels/index.ts",
+      "target": "rendering/nodes/labels/generator.ts"
+    },
+    {
+      "source": "rendering/nodes/layers/fill.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/layers/fill.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "rendering/nodes/layers/index.ts",
+      "target": "rendering/nodes/layers/fill.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/circle.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/diamond.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/diamond.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/index.ts",
+      "target": "rendering/nodes/shapes/circle.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/index.ts",
+      "target": "rendering/nodes/shapes/diamond.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/index.ts",
+      "target": "rendering/nodes/shapes/rectangle.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/index.ts",
+      "target": "rendering/nodes/shapes/square.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/index.ts",
+      "target": "rendering/nodes/shapes/triangle.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/instance-registry.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/instance-registry.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/rectangle.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/rectangle.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/rectangle.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/square.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/square.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/triangle.ts",
+      "target": "rendering/glsl.ts"
+    },
+    {
+      "source": "rendering/nodes/shapes/triangle.ts",
+      "target": "rendering/nodes/types.ts"
+    },
+    {
+      "source": "rendering/nodes/types.ts",
+      "target": "primitives/types.ts"
+    },
+    {
+      "source": "rendering/program.ts",
+      "target": "rendering/nodes/index.ts"
+    },
+    {
+      "source": "rendering/program.ts",
+      "target": "rendering/utils.ts"
+    },
+    {
+      "source": "rendering/program.ts",
+      "target": "sigma.ts"
+    },
+    {
+      "source": "rendering/program.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "rendering/shapes/index.ts",
+      "target": "rendering/nodes/shapes/instance-registry.ts"
+    },
+    {
+      "source": "settings.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "settings.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/camera.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/captors/mouse.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/captors/touch.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/drag-manager.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/edge-groups.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/event-handlers.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/fit-extent.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/gesture-hint.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/hover-resolver.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/interactive-kinds.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/label-renderer.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/sdf-atlas.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/sigma-internals.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/state-manager.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "core/styles.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "primitives/index.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "rendering/index.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "settings.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "sigma.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "types.ts",
+      "target": "core/camera.ts"
+    },
+    {
+      "source": "types.ts",
+      "target": "core/captors/mouse.ts"
+    },
+    {
+      "source": "types.ts",
+      "target": "core/captors/touch.ts"
+    },
+    {
+      "source": "types.ts",
+      "target": "core/sdf-atlas.ts"
+    },
+    {
+      "source": "types.ts",
+      "target": "core/styles.ts"
+    },
+    {
+      "source": "types.ts",
+      "target": "primitives/types.ts"
+    },
+    {
+      "source": "types.ts",
+      "target": "settings.ts"
+    },
+    {
+      "source": "types.ts",
+      "target": "types/options.ts"
+    },
+    {
+      "source": "types.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "types/options.ts",
+      "target": "primitives/index.ts"
+    },
+    {
+      "source": "types/options.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "types/options.ts",
+      "target": "types/styles.ts"
+    },
+    {
+      "source": "types/styles.ts",
+      "target": "primitives/index.ts"
+    },
+    {
+      "source": "types/styles.ts",
+      "target": "utils/index.ts"
+    },
+    {
+      "source": "utils/animate.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "utils/animate.ts",
+      "target": "utils/easings.ts"
+    },
+    {
+      "source": "utils/colors.ts",
+      "target": "rendering/index.ts"
+    },
+    {
+      "source": "utils/colors.ts",
+      "target": "utils/coordinates.ts"
+    },
+    {
+      "source": "utils/coordinates.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "utils/coordinates.ts",
+      "target": "utils/matrices.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/animate.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/colors.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/coordinates.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/data.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/display-data.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/easings.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/fragments.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/graph.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/matrices.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/misc.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/normalization.ts"
+    },
+    {
+      "source": "utils/index.ts",
+      "target": "utils/shelf-atlas.ts"
+    },
+    {
+      "source": "utils/matrices.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "utils/misc.ts",
+      "target": "types.ts"
+    },
+    {
+      "source": "utils/normalization.ts",
+      "target": "types.ts"
+    }
+  ]
+}

@@ -6,5 +6,5 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src", "example/main.ts"]
+  "include": ["src", "example/main.ts", "example/*.test.ts"]
 }
