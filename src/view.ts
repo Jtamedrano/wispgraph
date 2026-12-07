@@ -135,7 +135,8 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     if (!destroyed && wanted !== sigma.getSetting('enableEdgeEvents')) sigma.setSetting('enableEdgeEvents', wanted)
   }
 
-  const containerAttributes = { tabindex: '0', role: 'group', 'aria-roledescription': 'graph', 'aria-label': label }
+  // `application`, so that screen readers pass the keys through: NVDA keeps arrows for itself on a `group`.
+  const containerAttributes = { tabindex: '0', role: 'application', 'aria-roledescription': 'graph', 'aria-label': label }
   const attributesBefore = Object.keys(containerAttributes).map((name) => [name, container.getAttribute(name)] as const)
   for (const [name, value] of Object.entries(containerAttributes)) container.setAttribute(name, value)
   // Read out by screen readers, not seen. Sigma's `kill` removes it with the canvases.
@@ -143,10 +144,14 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   announcer.setAttribute('aria-live', 'polite')
   announcer.style.cssText =
     'position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap'
+  const say = (message: string) => {
+    // A screen reader may skip a message identical to the last one.
+    announcer.textContent = message === announcer.textContent ? `${message}\u00a0` : message
+  }
   const announce = (ids: string[]) => {
-    if (ids.length > 1) announcer.textContent = `${ids.length} nodes selected`
-    else if (ids.length) announcer.textContent = `Selected: ${graph.getNodeAttribute(ids[0], 'label') || ids[0]}`
-    else announcer.textContent = 'Selection cleared'
+    if (ids.length > 1) say(`${ids.length} nodes selected`)
+    else if (ids.length) say(`Selected: ${graph.getNodeAttribute(ids[0], 'label') || ids[0]}`)
+    else say('Selection cleared')
   }
 
   let selection = new Set<string>()

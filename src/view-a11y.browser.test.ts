@@ -152,14 +152,14 @@ test('a key the view acts on is marked as handled', async () => {
   ])
 })
 
-test('the container is a named group for screen readers, until the view is destroyed', async () => {
+test('the container is a named application for screen readers, until the view is destroyed', async () => {
   const { container, view } = await mounted()
   const named = await mounted({ label: 'Dependencies' })
   const attributes = (element: Element) =>
     ['tabindex', 'role', 'aria-roledescription', 'aria-label'].map((name) => element.getAttribute(name))
 
-  expect(attributes(container)).toEqual(['0', 'group', 'graph', 'Graph'])
-  expect(attributes(named.container)).toEqual(['0', 'group', 'graph', 'Dependencies'])
+  expect(attributes(container)).toEqual(['0', 'application', 'graph', 'Graph'])
+  expect(attributes(named.container)).toEqual(['0', 'application', 'graph', 'Dependencies'])
 
   view.destroy()
   expect(attributes(container)).toEqual([null, null, null, null])
@@ -208,6 +208,19 @@ test('a hidden live region announces selection changes', async () => {
   expect(region.textContent).toBe('2 nodes selected')
   view.clearSelection()
   expect(region.textContent).toBe('Selection cleared')
+})
+
+test('a message that repeats the last one differs by a no-break space, so that it is read again', async () => {
+  const { container, view } = await mounted()
+  const region = container.querySelector('[aria-live="polite"]')!
+  const said = (ids: string[]) => {
+    view.select(ids)
+    return region.textContent
+  }
+
+  expect(said(['a', 'b'])).toBe('2 nodes selected')
+  expect(said(['b', 'c'])).toBe('2 nodes selected\u00a0')
+  expect(said(['a', 'c'])).toBe('2 nodes selected')
 })
 
 test('a handler that changes the selection again has the last word in the live region', async () => {

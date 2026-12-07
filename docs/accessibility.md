@@ -20,8 +20,11 @@ The view container has `tabindex="0"` and shows the browser's focus ring. Keys a
 
 | Behavior | Proof, in `view-a11y.browser.test.ts` |
 | --- | --- |
-| The container has `role="group"`, `aria-roledescription="graph"`, and an `aria-label` from the `label` option (default "Graph") | "the container is a named group for screen readers, until the view is destroyed" |
+| The container has `role="application"`, `aria-roledescription="graph"`, and an `aria-label` from the `label` option (default "Graph") | "the container is a named application for screen readers, until the view is destroyed" |
 | A visually hidden live region announces "Selected: <label>" (the id for a node without a label), "<n> nodes selected", and "Selection cleared" | "a hidden live region announces selection changes" |
+| A message that repeats the last one is made to differ, so that it is read again | "a message that repeats the last one differs by a no-break space, so that it is read again" |
+
+The role is `application`, not the `group` first decided in #23, so that the keys above reach the view: NVDA stays in browse mode on a focused `group` and keeps the arrow keys for itself. This comes from reading NVDA's [`browseMode.py`](https://github.com/nvaccess/nvda/blob/master/source/browseMode.py); no screen reader has been tried yet.
 
 There is no alternative node list or table in v1.
 
