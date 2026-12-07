@@ -2,6 +2,7 @@ import { DirectedGraph } from 'graphology'
 import type { AbstractGraph, SerializedGraph } from 'graphology-types'
 import { layoutOrganic, mount, toGraph, type StyleRule, type View } from 'wispgraph'
 import { layoutHierarchical } from 'wispgraph/hierarchical'
+import { bench } from './bench.js'
 import sigmaModules from './data/sigma-modules.json' with { type: 'json' }
 import { findNode, nodeName } from './find-node.js'
 import { generate } from './generate.js'
@@ -50,10 +51,15 @@ const advanced = {
   'elk.layered.layering.strategy': 'LONGEST_PATH_SOURCE',
 }
 
+// `?bench` measures the 10,000-node preset, `?bench=1000` another; `&layout=hierarchical` the other layout.
+const params = new URLSearchParams(location.search)
+const benchDataset = params.get('bench')
+
 let graph: AbstractGraph
 let view: View | undefined
 let run: AbortController | undefined
 
+/** Returns how long the layout took in milliseconds, or nothing if it did not finish. */
 async function runLayout() {
   run?.abort()
   const controller = (run = new AbortController())
@@ -63,9 +69,11 @@ async function runLayout() {
   cancel.hidden = false
   const started = performance.now()
   let outcome: string
+  let took: number | undefined
   try {
     await (name === 'organic' ? layoutOrganic(graph, { signal }) : layoutHierarchical(graph, { signal, advanced }))
-    outcome = `finished in ${((performance.now() - started) / 1000).toFixed(1)} s`
+    took = performance.now() - started
+    outcome = `finished in ${(took / 1000).toFixed(1)} s`
   } catch (error) {
     if (!signal.aborted) console.error(error)
     outcome = signal.aborted ? 'cancelled' : `failed: ${(error as Error).message}`
@@ -73,6 +81,7 @@ async function runLayout() {
   if (run !== controller) return // a newer run owns the status
   status.textContent = `${name[0].toUpperCase()}${name.slice(1)} layout ${outcome}`
   cancel.hidden = true
+  return took
 }
 
 async function load() {
@@ -98,7 +107,7 @@ async function load() {
     edgeStyle: (attributes) => styles[style.value].edge?.(attributes) ?? {},
     label: `${dataset.selectedOptions[0].text} graph`,
   })
-  runLayout()
+  if (benchDataset === null) runLayout() // the bench runs it itself, to time it
 }
 
 // One load at a time. Disabling the switcher instead would take keyboard focus from it.
@@ -123,4 +132,18 @@ search.addEventListener('submit', (event) => {
   view?.select([id])
   view?.focusNeighborhood(id)
 })
-queueLoad()
+async function runBench() {
+  dataset.value = benchDataset || '10000'
+  layout.value = params.get('layout') ?? 'organic'
+  await queueLoad()
+  const result = await bench(view!, $('view'), runLayout)
+  if (!result) return
+  const { layoutMs, pan, zoom } = result
+  const describe = (name: string, { median, p95 }: typeof pan) =>
+    `${name} frame time median ${median.toFixed(1)} ms, 95th percentile ${p95.toFixed(1)} ms`
+  status.textContent = `Bench: layout ${(layoutMs / 1000).toFixed(2)} s; ${describe('pan', pan)}; ${describe('zoom', zoom)}`
+  console.log(JSON.stringify({ dataset: dataset.value, layout: layout.value, nodes: graph.order, edges: graph.size, ...result }))
+}
+
+if (benchDataset === null) queueLoad()
+else runBench()

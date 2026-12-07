@@ -7,7 +7,10 @@ export interface Style {
   size?: number
 }
 
-/** Given a node's or edge's attributes, `kind` included. */
+/**
+ * Given a node's or edge's attributes, `kind` included. Style from those alone: a view reruns a rule for an item only
+ * when it redraws that item, so anything else the rule reads can go stale.
+ */
 export type StyleRule = (attributes: Attributes) => Style
 
 // An `undefined` value would otherwise erase the default, e.g. `size: weight` on an edge without a weight.

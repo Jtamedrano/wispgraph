@@ -122,6 +122,18 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     },
   })
 
+  // Sigma assumes a reducer may read graph-wide state, so it would rerun ours over every node and edge as each pan or
+  // zoom starts and ends: about 90ms a time on 10,000 nodes. Ours read only an item's own state, and `redraw` does the rest.
+  // ponytail: sets private fields, as Sigma has no option for this. Should an upgrade rename them, the view is only
+  // slow again, and the "do not restyle" test fails.
+  const { internals, edgeStyleAnalysis } = sigma as unknown as {
+    internals?: { nodeStyleAnalysis?: { dependency: string } }
+    edgeStyleAnalysis?: { dependency: string }
+  }
+  for (const analysis of [internals?.nodeStyleAnalysis, edgeStyleAnalysis]) {
+    if (analysis) analysis.dependency = 'item-state'
+  }
+
   const listeners = new Map<keyof ViewEvents, Set<(event: any) => void>>()
   const emit = <Name extends keyof ViewEvents>(name: Name, event: ViewEvents[Name]) => {
     // A copy, so that a handler which subscribes another does not have it called for this event.

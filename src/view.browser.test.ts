@@ -145,6 +145,27 @@ test('hovering a node highlights it over its style rule, in the theme color', as
   await expect.poll(colorOfA).toBe('#00ff00')
 })
 
+test('zooming, panning and selecting do not restyle the rest of the graph', async () => {
+  let styled = 0
+  const count = () => (styled++, {})
+  const { container, view } = await mounted(fixture(), { nodeStyle: count, edgeStyle: count })
+  let ratio = 1
+  view.on('cameraChange', (camera) => (ratio = camera.ratio))
+  await redrawn()
+  styled = 0
+
+  container.focus()
+  await userEvent.keyboard('+')
+  await userEvent.dragAndDrop(container, container, { targetPosition: { x: 42, y: 2 }, steps: 5 })
+  await redrawn()
+  expect(ratio).toBeLessThan(1)
+  expect(styled).toBe(0)
+
+  view.select(['a'])
+  await redrawn()
+  expect(styled).toBe(1)
+})
+
 const emptySpot = { x: 2, y: 2 }
 
 async function clickable(options?: ViewOptions) {
