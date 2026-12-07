@@ -13,8 +13,20 @@ An optional string naming what sort of thing a node or edge is.
 _Avoid_: Type, category
 
 **Metadata**:
-The app's own JSON values on a node or edge. `kind` is reserved. Empty metadata is the same as none.
+The app's own JSON values on a node or edge, plus a node's position once it has one. `kind` is reserved. Empty metadata is the same as none.
 _Avoid_: Props, data
+
+**Layout**:
+Giving every node of a graph a position.
+_Avoid_: Arrangement, positioning
+
+**Organic layout**:
+A layout shaped by the connections: linked nodes pull together and nodes push each other apart. Nodes that already have a position start from it.
+_Avoid_: Force layout, force-directed layout
+
+**Hierarchical layout**:
+A layout that places nodes in layers following edge direction. Existing positions are overwritten.
+_Avoid_: Layered layout, tree layout, DAG layout
 
 **View**:
 A mounted, interactive rendering of one graph in a page element.

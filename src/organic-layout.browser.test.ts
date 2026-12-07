@@ -1,0 +1,57 @@
+import { expect, test } from 'vitest'
+import { layoutOrganic, toGraph } from './index.js'
+
+const fixture = () =>
+  toGraph({
+    version: 1,
+    nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    edges: [
+      { id: 'ab', source: 'a', target: 'b' },
+      { id: 'bc', source: 'b', target: 'c' },
+    ],
+  })
+
+// A synchronous run writes the graph twice (start positions, result); a worker keeps writing.
+const countWrites = (graph: ReturnType<typeof fixture>) => {
+  const count = { writes: 0 }
+  graph.on('eachNodeAttributesUpdated', () => count.writes++)
+  return count
+}
+
+test('the worker keeps writing positions until `duration` is up', async () => {
+  const graph = fixture()
+  const count = countWrites(graph)
+  const started = performance.now()
+  await layoutOrganic(graph)
+
+  expect(performance.now() - started).toBeGreaterThanOrEqual(1990)
+  expect(count.writes).toBeGreaterThan(2)
+  expect(graph.mapNodes((_, { x, y }) => [x, y]).flat().every(Number.isFinite)).toBe(true)
+})
+
+test('aborting stops the worker', async () => {
+  const graph = fixture()
+  const count = countWrites(graph)
+  const controller = new AbortController()
+  const run = layoutOrganic(graph, { duration: 60_000, signal: controller.signal })
+  setTimeout(() => controller.abort(), 100)
+
+  await expect(run).rejects.toMatchObject({ name: 'AbortError' })
+  const writes = count.writes
+  expect(writes).toBeGreaterThan(2)
+
+  await new Promise((resolve) => setTimeout(resolve, 100))
+  expect(count.writes).toBe(writes)
+})
+
+test('nodes added during the run are placed too', async () => {
+  const graph = fixture()
+  const run = layoutOrganic(graph, { duration: 300 })
+  setTimeout(() => {
+    graph.addNode('d')
+    graph.addEdge('c', 'd')
+  }, 100)
+  await run
+
+  expect(graph.mapNodes((_, { x, y }) => [x, y]).flat().every(Number.isFinite)).toBe(true)
+})
