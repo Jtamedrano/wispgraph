@@ -85,10 +85,12 @@ async function load() {
   query.value = noMatch.textContent = ''
   // A spiral, so that a hierarchical run, or a cancelled one, does not show every node on one spot.
   let i = 0
-  graph.updateEachNodeAttributes((_, attributes) => {
+  graph.updateEachNodeAttributes((id, attributes) => {
     const radius = Math.sqrt(i)
     const angle = i++ * 2.4
-    return { ...attributes, x: radius * Math.cos(angle), y: radius * Math.sin(angle) }
+    // A module's id is its path, so the sigma.js graph shows it. The data file keeps `kind` alone.
+    const label = dataset.value === 'sigma' ? id : undefined
+    return { ...attributes, label, x: radius * Math.cos(angle), y: radius * Math.sin(angle) }
   })
   view = await mount($('view'), graph, {
     // Read on each redraw, so that switching style needs no new view.
