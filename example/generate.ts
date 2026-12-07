@@ -21,13 +21,17 @@ export function generate(size: number, seed = 1): GraphData {
       // One or two edges from the layer before, nearly all from within the node's cluster (`i % clusters`).
       const from = layerStart(layer - 1)
       const width = layerStart(layer) - from
-      for (let edges = 1 + below(2); edges > 0; edges--) {
+      const sources = new Set<number>() // a set, so that no two edges lie on top of each other
+      for (let tries = 1 + below(2); tries > 0; tries--) {
         let source = from + below(width)
         if (random() < 0.97) {
           source += (i % clusters) - (source % clusters)
           if (source < from) source += clusters
           if (source >= from + width) source -= clusters
         }
+        sources.add(source)
+      }
+      for (const source of sources) {
         data.edges.push({ id: `e${data.edges.length}`, source: `n${source}`, target: `n${i}`, kind: edgeKinds[below(edgeKinds.length)] })
       }
     }

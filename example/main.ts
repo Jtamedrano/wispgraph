@@ -61,24 +61,33 @@ async function runLayout() {
 }
 
 async function load() {
-  // Until the view is mounted, so that two loads cannot overlap.
-  dataset.disabled = layout.disabled = true
   run?.abort()
+  run = undefined // so that the aborted run does not report itself
   view?.destroy()
   graph = toGraph(generate(Number(dataset.value)))
+  // A spiral, so that a hierarchical run, or a cancelled one, does not show every node on one spot.
+  let i = 0
+  graph.updateEachNodeAttributes((_, attributes) => {
+    const radius = Math.sqrt(i)
+    const angle = i++ * 2.4
+    return { ...attributes, x: radius * Math.cos(angle), y: radius * Math.sin(angle) }
+  })
   view = await mount($('view'), graph, {
     // Read on each redraw, so that switching style needs no new view.
     nodeStyle: (attributes) => styles[style.value].node?.(attributes) ?? {},
     edgeStyle: (attributes) => styles[style.value].edge?.(attributes) ?? {},
     label: `${dataset.selectedOptions[0].text} graph`,
   })
-  dataset.disabled = layout.disabled = false
-  await runLayout()
+  runLayout()
 }
 
-dataset.addEventListener('change', load)
+// One load at a time. Disabling the switcher instead would take keyboard focus from it.
+let loading = Promise.resolve()
+const queueLoad = () => (loading = loading.then(load, load))
+
+dataset.addEventListener('change', queueLoad)
 layout.addEventListener('change', runLayout)
 // With no filter set, this only redraws.
 style.addEventListener('change', () => view?.clearFilter())
 cancel.addEventListener('click', () => run?.abort())
-load()
+queueLoad()
