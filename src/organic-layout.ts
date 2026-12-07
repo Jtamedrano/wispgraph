@@ -1,6 +1,7 @@
 import fa2 from 'graphology-layout-forceatlas2'
 import fa2Worker from 'graphology-layout-forceatlas2/worker.js'
 import type { AbstractGraph, Attributes } from 'graphology-types'
+import { abortError, throwIfAborted } from './abort.js'
 
 // CommonJS package whose types say `export default`, which `nodenext` reads one level too deep.
 const forceAtlas2 = fa2 as unknown as typeof fa2.default
@@ -67,15 +68,6 @@ async function runInWorker(
     layout.kill()
     graph.removeListener('nodeAdded', placeAdded)
   }
-}
-
-// Not `signal.throwIfAborted()`: that throws the caller's reason, which need not be an `AbortError`.
-function throwIfAborted(signal?: AbortSignal): void {
-  if (signal?.aborted) throw abortError()
-}
-
-function abortError(): DOMException {
-  return new DOMException('Layout aborted', 'AbortError')
 }
 
 type Place = (attributes: Attributes) => Attributes
