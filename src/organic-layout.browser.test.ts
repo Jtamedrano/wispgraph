@@ -43,3 +43,15 @@ test('aborting stops the worker', async () => {
   await new Promise((resolve) => setTimeout(resolve, 100))
   expect(count.writes).toBe(writes)
 })
+
+test('nodes added during the run are placed too', async () => {
+  const graph = fixture()
+  const run = layoutOrganic(graph, { duration: 300 })
+  setTimeout(() => {
+    graph.addNode('d')
+    graph.addEdge('c', 'd')
+  }, 100)
+  await run
+
+  expect(graph.mapNodes((_, { x, y }) => [x, y]).flat().every(Number.isFinite)).toBe(true)
+})

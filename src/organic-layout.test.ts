@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { layoutOrganic, toGraph } from './index.js'
 
 const fixture = () =>
@@ -22,16 +22,16 @@ test('places every node', async () => {
   expect(new Set(positions(graph).map(String)).size).toBe(3)
 })
 
-const run = async (seed?: number) => {
+const layoutPositions = async (seed?: number) => {
   const graph = fixture()
   await layoutOrganic(graph, { worker: false, seed })
   return positions(graph)
 }
 
 test('the same seed gives the same layout', async () => {
-  expect(await run()).toEqual(await run())
-  expect(await run(7)).toEqual(await run(7))
-  expect(await run(7)).not.toEqual(await run())
+  expect(await layoutPositions()).toEqual(await layoutPositions())
+  expect(await layoutPositions(7)).toEqual(await layoutPositions(7))
+  expect(await layoutPositions(7)).not.toEqual(await layoutPositions())
 })
 
 test('positioned nodes start where they are', async () => {
@@ -64,4 +64,14 @@ test('aborting right after the call rejects', async () => {
   controller.abort('no longer needed')
 
   await expect(run).rejects.toMatchObject(aborted)
+})
+
+// Inside a web worker `Worker` exists but `window`, which ForceAtlas2 needs to start one, does not.
+test('falls back to a synchronous run where there is no `window`', async () => {
+  vi.stubGlobal('Worker', class {})
+  const graph = fixture()
+  await layoutOrganic(graph)
+  vi.unstubAllGlobals()
+
+  expect(positions(graph).flat().every(Number.isFinite)).toBe(true)
 })

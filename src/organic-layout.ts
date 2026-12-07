@@ -1,6 +1,6 @@
 import fa2 from 'graphology-layout-forceatlas2'
 import fa2Worker from 'graphology-layout-forceatlas2/worker.js'
-import type { AbstractGraph } from 'graphology-types'
+import type { AbstractGraph, Attributes } from 'graphology-types'
 
 // CommonJS package whose types say `export default`, which `nodenext` reads one level too deep.
 const forceAtlas2 = fa2 as unknown as typeof fa2.default
@@ -15,7 +15,7 @@ export interface OrganicLayoutOptions {
   iterations?: number
   /** Seed for the start positions of nodes that have none. Default 1. */
   seed?: number
-  /** ForceAtlas2 settings, passed through unchecked. */
+  /** ForceAtlas2 settings, passed through unchecked over the ones it infers from the graph's size. */
   advanced?: Record<string, unknown>
   /** Rejects with `AbortError`. Positions reached so far stay on the graph. */
   signal?: AbortSignal
@@ -25,9 +25,13 @@ export interface OrganicLayoutOptions {
 export async function layoutOrganic(graph: AbstractGraph, options: OrganicLayoutOptions = {}): Promise<void> {
   const { worker = true, duration = 2000, iterations = 100, seed = 1, advanced, signal } = options
   throwIfAborted(signal)
-  seedPositions(graph, seed)
+  const place = placer(seed)
+  graph.updateEachNodeAttributes((_, attributes) => place(attributes))
   const settings = { ...forceAtlas2.inferSettings(graph), ...advanced }
-  if (worker && typeof Worker !== 'undefined') return runInWorker(graph, settings, duration, signal)
+  // ForceAtlas2 needs `window` to start its worker, which a web worker does not have.
+  if (worker && typeof Worker !== 'undefined' && typeof window !== 'undefined') {
+    return runInWorker(graph, place, settings, duration, signal)
+  }
 
   // ponytail: a synchronous run blocks, so it can only be aborted before it starts.
   await null
@@ -38,10 +42,14 @@ export async function layoutOrganic(graph: AbstractGraph, options: OrganicLayout
 // The worker writes positions onto the graph as it goes, so a view can animate them.
 async function runInWorker(
   graph: AbstractGraph,
+  place: Place,
   settings: Record<string, unknown>,
   duration: number,
   signal?: AbortSignal,
 ): Promise<void> {
+  // ForceAtlas2 takes in nodes added mid-run, and one without a position turns its neighbors' into NaN.
+  const placeAdded = ({ key }: { key: string }) => graph.updateNodeAttributes(key, place)
+  graph.on('nodeAdded', placeAdded)
   const layout = new FA2Layout(graph, { settings })
   let timer: ReturnType<typeof setTimeout> | undefined
   let onAbort: (() => void) | undefined
@@ -56,6 +64,7 @@ async function runInWorker(
     clearTimeout(timer)
     if (onAbort) signal?.removeEventListener('abort', onAbort)
     layout.kill()
+    graph.removeListener('nodeAdded', placeAdded)
   }
 }
 
@@ -68,16 +77,18 @@ function abortError(): DOMException {
   return new DOMException('Layout aborted', 'AbortError')
 }
 
+type Place = (attributes: Attributes) => Attributes
+
 // ForceAtlas2 needs a start position on every node.
-function seedPositions(graph: AbstractGraph, seed: number): void {
+function placer(seed: number): Place {
   const random = mulberry32(seed)
-  graph.updateEachNodeAttributes((_, attributes) => {
+  return (attributes) => {
     const x = random()
     const y = random()
     if (!Number.isFinite(attributes.x)) attributes.x = x
     if (!Number.isFinite(attributes.y)) attributes.y = y
     return attributes
-  })
+  }
 }
 
 function mulberry32(seed: number): () => number {
