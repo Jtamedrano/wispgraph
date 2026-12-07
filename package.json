@@ -1,0 +1,21 @@
+{
+  "name": "wispgraph",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Explore relationship graphs in the browser as node-link views.",
+  "license": "MIT",
+  "author": "Jesse Medrano",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "graphology": "^0.26.0",
+    "graphology-types": "^0.24.8"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,54 @@
+import { expect, test } from 'vitest'
+import { fromGraph, toGraph, type GraphData } from './index.js'
+
+const json = `{
+  "version": 1,
+  "nodes": [
+    { "id": "a", "kind": "file", "metadata": { "label": "A", "x": 1, "y": 2 } },
+    { "id": "b" }
+  ],
+  "edges": [
+    { "id": "e1", "source": "a", "target": "b", "kind": "imports", "metadata": { "weight": 2 } },
+    { "id": "e2", "source": "a", "target": "b" }
+  ]
+}`
+
+test('valid JSON round-trips through a graphology graph', () => {
+  const data: GraphData = JSON.parse(json)
+  const graph = toGraph(data)
+
+  expect(graph.getNodeAttributes('a')).toEqual({ kind: 'file', label: 'A', x: 1, y: 2 })
+  expect(graph.getEdgeAttributes('e1')).toEqual({ kind: 'imports', weight: 2 })
+  expect(graph.source('e2')).toBe('a')
+  expect(graph.target('e2')).toBe('b')
+  expect(fromGraph(graph)).toEqual(data)
+})
+
+test('an empty graph round-trips', () => {
+  const empty: GraphData = { version: 1, nodes: [], edges: [] }
+  const graph = toGraph(empty)
+
+  expect(graph.order).toBe(0)
+  expect(fromGraph(graph)).toEqual(empty)
+})
+
+const valid = { version: 1, nodes: [{ id: 'a' }], edges: [] }
+const edge = { id: 'e', source: 'a', target: 'a' }
+
+test.each<[string, unknown, RegExp]>([
+  ['not an object', null, /GraphData/],
+  ['an unknown version', { ...valid, version: 2 }, /version/],
+  ['missing nodes', { version: 1, edges: [] }, /nodes/],
+  ['edges that are not a list', { ...valid, edges: {} }, /edges/],
+  ['a node that is not an object', { ...valid, nodes: ['a'] }, /nodes\[0\]/],
+  ['a numeric node id', { ...valid, nodes: [{ id: 1 }] }, /nodes\[0\]\.id/],
+  ['a numeric kind', { ...valid, nodes: [{ id: 'a', kind: 1 }] }, /nodes\[0\]\.kind/],
+  ['array metadata', { ...valid, nodes: [{ id: 'a', metadata: [] }] }, /nodes\[0\]\.metadata/],
+  ['kind inside metadata', { ...valid, nodes: [{ id: 'a', metadata: { kind: 'x' } }] }, /metadata\.kind/],
+  ['an edge without an id', { ...valid, edges: [{ source: 'a', target: 'a' }] }, /edges\[0\]\.id/],
+  ['an edge to a missing node', { ...valid, edges: [{ ...edge, target: 'z' }] }, /"z"/],
+  ['a duplicate node id', { ...valid, nodes: [{ id: 'a' }, { id: 'a' }] }, /"a"/],
+  ['a duplicate edge id', { ...valid, edges: [edge, edge] }, /"e"/],
+])('rejects %s', (_, input, message) => {
+  expect(() => toGraph(input as GraphData)).toThrow(message)
+})
