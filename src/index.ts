@@ -1,1 +1,8 @@
-export { fromGraph, toGraph, type GraphData } from './graph-data.js'
+export {
+  fromGraph,
+  toGraph,
+  type GraphData,
+  type GraphEdge,
+  type GraphNode,
+  type Metadata,
+} from './graph-data.js'

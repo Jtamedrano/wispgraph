@@ -1,3 +1,4 @@
+import { MultiDirectedGraph, MultiGraph } from 'graphology'
 import { expect, test } from 'vitest'
 import { fromGraph, toGraph, type GraphData } from './index.js'
 
@@ -45,10 +46,27 @@ test.each<[string, unknown, RegExp]>([
   ['a numeric kind', { ...valid, nodes: [{ id: 'a', kind: 1 }] }, /nodes\[0\]\.kind/],
   ['array metadata', { ...valid, nodes: [{ id: 'a', metadata: [] }] }, /nodes\[0\]\.metadata/],
   ['kind inside metadata', { ...valid, nodes: [{ id: 'a', metadata: { kind: 'x' } }] }, /metadata\.kind/],
+  ['an unknown top-level field', { ...valid, meta: {} }, /meta is not a field/],
+  ['an attribute outside metadata', { ...valid, nodes: [{ id: 'a', label: 'A' }] }, /nodes\[0\]\.label is not a field/],
   ['an edge without an id', { ...valid, edges: [{ source: 'a', target: 'a' }] }, /edges\[0\]\.id/],
   ['an edge to a missing node', { ...valid, edges: [{ ...edge, target: 'z' }] }, /"z"/],
   ['a duplicate node id', { ...valid, nodes: [{ id: 'a' }, { id: 'a' }] }, /"a"/],
   ['a duplicate edge id', { ...valid, edges: [edge, edge] }, /"e"/],
 ])('rejects %s', (_, input, message) => {
   expect(() => toGraph(input as GraphData)).toThrow(message)
+})
+
+test('fromGraph rejects a kind that is not a string', () => {
+  const graph = new MultiDirectedGraph()
+  graph.addNode('a', { kind: 5 })
+
+  expect(() => fromGraph(graph)).toThrow(/kind/)
+})
+
+test('fromGraph rejects undirected edges', () => {
+  const graph = new MultiGraph()
+  graph.addNode('a')
+  graph.addUndirectedEdge('a', 'a')
+
+  expect(() => fromGraph(graph)).toThrow(/undirected/)
 })
