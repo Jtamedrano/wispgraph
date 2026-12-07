@@ -1,4 +1,5 @@
 import { MultiDirectedGraph } from 'graphology'
+import type { Attributes } from 'graphology-types'
 
 export type Metadata = Record<string, unknown>
 
@@ -57,13 +58,13 @@ function validate(data: unknown): void {
   check(isObject(data), 'expected an object')
   check(data.version === 1, 'version must be 1')
   checkFields(data, ['version', 'nodes', 'edges'], '')
-  for (const name of ['nodes', 'edges'] as const) {
+  const idFields = { nodes: ['id'], edges: ['id', 'source', 'target'] }
+  for (const [name, ids] of Object.entries(idFields)) {
     const items = data[name]
     check(Array.isArray(items), `${name} must be an array`)
     items.forEach((item: unknown, i) => {
       const at = `${name}[${i}]`
       check(isObject(item), `${at} must be an object`)
-      const ids = name === 'nodes' ? ['id'] : ['id', 'source', 'target']
       checkFields(item, [...ids, 'kind', 'metadata'], `${at}.`)
       for (const key of ids) {
         check(typeof item[key] === 'string', `${at}.${key} must be a string`)
@@ -77,9 +78,9 @@ function validate(data: unknown): void {
 }
 
 // Anything else would be silently lost, e.g. a `label` written outside `metadata`.
-function checkFields(value: object, allowed: string[], at: string): void {
+function checkFields(value: object, allowed: string[], path: string): void {
   for (const key of Object.keys(value)) {
-    check(allowed.includes(key), `${at}${key} is not a field`)
+    check(allowed.includes(key), `${path}${key} is not a field`)
   }
 }
 
@@ -91,13 +92,13 @@ function check(condition: boolean, message: string): asserts condition {
   if (!condition) throw new TypeError(`Invalid GraphData: ${message}`)
 }
 
-function toAttributes(kind: string | undefined, metadata: Metadata | undefined): Metadata {
+function toAttributes(kind: string | undefined, metadata: Metadata | undefined): Attributes {
   return kind === undefined ? { ...metadata } : { ...metadata, kind }
 }
 
-function fromAttributes({ kind, ...metadata }: Metadata): { kind?: string; metadata?: Metadata } {
+function fromAttributes({ kind, ...metadata }: Attributes): { kind?: string; metadata?: Metadata } {
   return {
-    ...(kind === undefined ? {} : { kind: kind as string }),
+    ...(kind === undefined ? {} : { kind }),
     ...(Object.keys(metadata).length ? { metadata } : {}),
   }
 }
