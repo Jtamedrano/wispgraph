@@ -19,6 +19,8 @@ export interface DrawnNode extends DrawnItem {
 
 type OriginalEvent = MouseEvent | TouchEvent
 
+type FilterMode = 'dim' | 'hide'
+
 export interface ViewEvents {
   nodeClick: { id: string; originalEvent: OriginalEvent }
   edgeClick: { id: string; originalEvent: OriginalEvent }
@@ -47,14 +49,14 @@ export interface View {
    * Dims (the default) or hides the nodes `predicate` rejects, and their edges. Replaces any earlier filter.
    * Hidden nodes leave the selection.
    */
-  filter(predicate: NodePredicate, options?: { mode?: 'dim' | 'hide' }): void
+  filter(predicate: NodePredicate, options?: { mode?: FilterMode }): void
   clearFilter(): void
   /**
    * Dims everything outside the neighborhood of `id` and moves the camera to fit it.
    * Does nothing if `id` is hidden or not a node.
    */
   focusNeighborhood(id: string, options?: { depth?: number }): void
-  /** Ends the focus. The camera stays where it is. */
+  /** Ends the focus, as does removing or hiding the focused node. The camera stays where it is. */
   clearFocus(): void
   /** Removes the view from the container and stops watching the graph. */
   destroy(): void
@@ -77,9 +79,11 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const theme = { ...defaultTheme, ...options.theme }
   const { Sigma } = await import('sigma')
 
-  let filtering: { predicate: NodePredicate; mode: 'dim' | 'hide' } | undefined
+  let filtering: { predicate: NodePredicate; mode: FilterMode } | undefined
   const rejects = (id: string) => !!filtering && !filtering.predicate(graph.getNodeAttributes(id), id)
   const isHidden = (id: string) => filtering?.mode === 'hide' && rejects(id)
+  const isShown = (id: string) => graph.hasNode(id) && !isHidden(id)
+  const isEdgeHidden = (id: string) => graph.extremities(id).some(isHidden)
   let focus: { id: string; depth: number } | undefined
   let inFocus: Set<string> | undefined
   const isDimmed = (id: string) => (filtering?.mode === 'dim' && rejects(id)) || (!!inFocus && !inFocus.has(id))
@@ -97,10 +101,9 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       visibility: visibility(isHidden(id)),
     }),
     edgeReducer: (id, _, attributes, state) => {
-      const ends = graph.extremities(id)
       return {
-        ...edgeLook(edgeStyle?.(attributes), { ...state, isDimmed: ends.some(isDimmed) }, theme),
-        visibility: visibility(ends.some(isHidden)),
+        ...edgeLook(edgeStyle?.(attributes), { ...state, isDimmed: graph.extremities(id).some(isDimmed) }, theme),
+        visibility: visibility(isEdgeHidden(id)),
       }
     },
   })
@@ -121,7 +124,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   let selection = new Set<string>()
   const select = (ids: string[]) => {
     if (destroyed) return
-    const next = new Set(ids.filter((id) => graph.hasNode(id) && !isHidden(id)))
+    const next = new Set(ids.filter(isShown))
     const added = [...next].filter((id) => !selection.has(id))
     const removed = [...selection].filter((id) => !next.has(id))
     if (!added.length && !removed.length) return
@@ -135,9 +138,9 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   }
 
   // After a change to the filter, the focus, or the graph.
-  const apply = () => {
+  const redraw = () => {
     if (destroyed) return
-    if (focus && (!graph.hasNode(focus.id) || isHidden(focus.id))) focus = undefined
+    if (focus && !isShown(focus.id)) focus = undefined
     inFocus = focus && new Set(neighborhood(graph, focus.id, focus.depth, (id) => !isHidden(id)).nodes)
     sigma.refresh()
     forgetGone()
@@ -150,13 +153,13 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     // ponytail: a loop would be needed past ~100k nodes, where spreading overflows the stack.
     const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
     const { width, height } = sigma.getDimensions()
-    const margin = 40
+    const margin = Math.min(40, width / 4, height / 4)
     const scale = Math.max((right - left) / (width - 2 * margin), (bottom - top) / (height - 2 * margin))
     const camera = sigma.getCamera()
     camera.animate({
       ...sigma.viewportToFramedGraph({ x: (left + right) / 2, y: (top + bottom) / 2 }),
-      // A lone node has no size to fit; stop at ten times the starting zoom.
-      ratio: Math.max(camera.ratio * scale, 0.1),
+      // A lone node has no size to fit, so it gets ten times the starting zoom. A tight cluster stops at a hundred.
+      ratio: scale ? Math.max(camera.ratio * scale, 0.01) : 0.1,
     })
   }
 
@@ -207,11 +210,8 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     select([...selection]) // which keeps only nodes still in the graph and not hidden
     if (!hovered) return
     const { name, id, originalEvent } = hovered
-    const there =
-      name === 'nodeHover'
-        ? graph.hasNode(id) && !isHidden(id)
-        : graph.hasEdge(id) && !graph.extremities(id).some(isHidden)
-    if (!there) hover(name, null, originalEvent)
+    const stillShown = name === 'nodeHover' ? isShown(id) : graph.hasEdge(id) && !isEdgeHidden(id)
+    if (!stillShown) hover(name, null, originalEvent)
   }
   const removals = ['nodeDropped', 'edgeDropped', 'cleared', 'edgesCleared'] as const
   for (const removal of removals) graph.on(removal, forgetGone)
@@ -220,16 +220,16 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   // Once for a burst of changes.
   // ponytail: redraws everything, on each frame of a layout too; narrow it if a big filtered graph stutters.
   let pending = false
-  const reapply = () => {
+  const scheduleRedraw = () => {
     if (pending || !(filtering || focus)) return
     pending = true
     queueMicrotask(() => {
       pending = false
-      apply()
+      redraw()
     })
   }
   const changes = [...removals, 'nodeAdded', 'edgeAdded', 'nodeAttributesUpdated', 'eachNodeAttributesUpdated'] as const
-  for (const change of changes) graph.on(change, reapply)
+  for (const change of changes) graph.on(change, scheduleRedraw)
   sigma.getCamera().on('updated', ({ x, y, ratio, angle }) => emit('cameraChange', { x, y, ratio, angle }))
 
   return {
@@ -249,21 +249,22 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     getSelection: () => [...selection],
     filter(predicate, { mode = 'dim' } = {}) {
       filtering = { predicate, mode }
-      apply()
+      redraw()
     },
     clearFilter() {
       filtering = undefined
-      apply()
+      redraw()
     },
     focusNeighborhood(id, { depth = 1 } = {}) {
-      if (destroyed || !graph.hasNode(id) || isHidden(id)) return
+      if (destroyed || !isShown(id)) return
       focus = { id, depth }
-      apply()
-      fitCamera(inFocus!)
+      redraw()
+      // `redraw` emits events, whose handlers may have ended the focus or the view.
+      if (inFocus && !destroyed) fitCamera(inFocus)
     },
     clearFocus() {
       focus = undefined
-      apply()
+      redraw()
     },
     getNodes: () =>
       graph.nodes().flatMap((id) => {
@@ -280,7 +281,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     destroy: () => {
       destroyed = true
       for (const removal of removals) graph.off(removal, forgetGone)
-      for (const change of changes) graph.off(change, reapply)
+      for (const change of changes) graph.off(change, scheduleRedraw)
       sigma.kill()
     },
   }

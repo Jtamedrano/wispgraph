@@ -21,9 +21,9 @@ const fixture = () =>
 
 const views: View[] = []
 
-async function mounted(graph = fixture()) {
+async function mounted(graph = fixture(), height = 300) {
   const container = document.body.appendChild(document.createElement('div'))
-  container.style.cssText = 'width: 400px; height: 300px'
+  container.style.cssText = `width: 400px; height: ${height}px`
   const view = await mount(container, graph, { theme: { dimColor: '#ff00ff' } })
   views.push(view)
   return { graph, container, view }
@@ -233,4 +233,26 @@ test('filtering and focusing a destroyed view does nothing', async () => {
   view.clearFocus()
   view.clearFilter()
   await new Promise((resolve) => setTimeout(resolve, 100)) // a redraw by a destroyed view would fail here
+})
+
+test('a handler may end the focus, or the view, while a focus starts', async () => {
+  for (const end of ['clearFocus', 'destroy'] as const) {
+    const { graph, view } = await mounted()
+    view.filter(isFile, { mode: 'hide' })
+    view.select(['b'])
+    view.on('selectionChange', () => view[end]())
+
+    graph.setNodeAttribute('b', 'kind', 'folder') // hidden, which the focus below is first to notice
+    view.focusNeighborhood('a')
+
+    expect(view.getSelection()).toEqual([])
+  }
+})
+
+test('focus fits the neighborhood in a very short container', async () => {
+  const { view } = await mounted(fixture(), 80)
+
+  view.focusNeighborhood('a') // a and b, level with each other
+
+  await expect.poll(() => at(view, 'b').x - at(view, 'a').x).toBeGreaterThan(300)
 })
