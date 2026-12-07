@@ -75,3 +75,15 @@ test('falls back to a synchronous run where there is no `window`', async () => {
 
   expect(positions(graph).flat().every(Number.isFinite)).toBe(true)
 })
+
+test('settings ForceAtlas2 rejects leave no listener on the graph', async () => {
+  // Enough of a browser to reach the worker run; the settings are rejected before a worker starts.
+  vi.stubGlobal('Worker', class {})
+  vi.stubGlobal('window', {})
+  const graph = fixture()
+  const run = layoutOrganic(graph, { advanced: { gravity: -1 } })
+
+  await expect(run).rejects.toThrow(/gravity/)
+  expect(graph.listenerCount('nodeAdded')).toBe(0)
+  vi.unstubAllGlobals()
+})

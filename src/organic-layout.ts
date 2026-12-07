@@ -49,8 +49,9 @@ async function runInWorker(
 ): Promise<void> {
   // ForceAtlas2 takes in nodes added mid-run, and one without a position turns its neighbors' into NaN.
   const placeAdded = ({ key }: { key: string }) => graph.updateNodeAttributes(key, place)
-  graph.on('nodeAdded', placeAdded)
+  // The constructor throws on bad settings, so listen only once it has returned.
   const layout = new FA2Layout(graph, { settings })
+  graph.on('nodeAdded', placeAdded)
   let timer: ReturnType<typeof setTimeout> | undefined
   let onAbort: (() => void) | undefined
   try {
