@@ -84,8 +84,8 @@ const ZOOM_STEP = 1.5
 /**
  * Draws `graph` into `container`, which must have a width and a height, and redraws as the graph changes.
  * A double click is two clicks, and does not zoom.
- * The container is made focusable: while it has focus, arrow keys pan, `+` and `-` zoom, `0` resets the camera,
- * and `Escape` ends the focus and then clears the selection.
+ * The container is made focusable: while it has keyboard focus, arrow keys pan, `+` and `-` zoom, `0` resets the
+ * camera, and `Escape` ends the neighborhood focus and then clears the selection.
  * Async because Sigma is loaded on first use: it cannot be imported outside a browser.
  */
 export async function mount(container: HTMLElement, graph: AbstractGraph, options: ViewOptions = {}): Promise<View> {
@@ -199,7 +199,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     }, cameraAnimation())
   }
 
-  // Keys move at once, so a held key does not lag. `animate` rather than `setState`, to stop any animation under way.
+  // Arrow and zoom keys move at once, so a held key does not lag. `animate` rather than `setState`, to stop any animation under way.
   const jump = (state: Partial<ViewEvents['cameraChange']>) => sigma.getCamera().animate(state, { duration: 0 })
   const pan = ([dx, dy]: [number, number]) => {
     const { width, height } = sigma.getDimensions()
@@ -335,6 +335,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
         return drawn && drawn.visibility !== 'hidden' ? [{ id, color: drawn.color, size: drawn.size }] : []
       }),
     destroy: () => {
+      if (destroyed) return // the container may hold a newer view by now
       destroyed = true
       container.removeEventListener('keydown', onKeyDown)
       for (const [name, value] of attributesBefore) {

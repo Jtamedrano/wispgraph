@@ -132,7 +132,7 @@ test('keys do nothing unless the view itself has focus, and browser shortcuts ar
   expect(view.getSelection()).toEqual(['a'])
 })
 
-test('a key the view acts on does not also reach the page', async () => {
+test('a key the view acts on is marked as handled', async () => {
   const { container, view } = await mounted()
   container.focus()
   view.select(['a'])
@@ -177,6 +177,18 @@ test('destroy gives the container back the attributes it came with', async () =>
   expect(container.getAttribute('aria-label')).toBe('Mine')
   expect(container.getAttribute('tabindex')).toBe('-1')
   expect(container.hasAttribute('role')).toBe(false)
+})
+
+test('destroying a view again leaves a newer view in the same container alone', async () => {
+  const { container, view } = await mounted()
+  view.destroy()
+  views.push(await mount(container, fixture()))
+
+  view.destroy()
+
+  expect(container.getAttribute('tabindex')).toBe('0')
+  expect(container.getAttribute('aria-label')).toBe('Graph')
+  expect(container.querySelector('[aria-live="polite"]')).not.toBeNull()
 })
 
 test('a hidden live region announces selection changes', async () => {

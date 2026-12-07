@@ -25,7 +25,7 @@ export interface OrganicLayoutOptions {
 
 /**
  * Writes `x`/`y` onto every node of `graph`. Nodes that already have them start there.
- * While `prefers-reduced-motion: reduce` matches, they are written once, at the end of the run.
+ * If `prefers-reduced-motion: reduce` matches as the run starts, they are written once, at its end.
  */
 export async function layoutOrganic(graph: AbstractGraph, options: OrganicLayoutOptions = {}): Promise<void> {
   throwIfAborted(options.signal)
@@ -34,7 +34,8 @@ export async function layoutOrganic(graph: AbstractGraph, options: OrganicLayout
   // Laid out on a copy, so that a view of `graph` does not show the nodes moving.
   const copy = graph.copy()
   const apply = () => {
-    // ponytail: a node added during the run is placed but not laid out; mirror additions onto the copy if that shows.
+    // ponytail: nodes and edges added or removed during the run do not shape the layout, and an added node is only
+    // placed. Mirror graph changes onto the copy if that shows.
     const place = placer(options.seed)
     graph.updateEachNodeAttributes((node, attributes) => {
       if (copy.hasNode(node)) {

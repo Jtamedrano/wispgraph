@@ -61,23 +61,44 @@ test('nodes added during the run are placed too', async () => {
   expect(positions(graph).every(Number.isFinite)).toBe(true)
 })
 
+// Positioned, so that a result which never reached the graph would show: the nodes would not have moved.
+const bunched = () => {
+  const graph = fixture()
+  graph.nodes().forEach((node, i) => graph.mergeNodeAttributes(node, { x: i, y: i * i }))
+  return graph
+}
+
 test('with reduced motion, positions are written once, at the end', async () => {
   await emulateReducedMotion(true)
   for (const worker of [true, false]) {
-    const graph = fixture()
+    const graph = bunched()
+    const start = positions(graph)
     const count = countWrites(graph)
     const run = layoutOrganic(graph, { worker, duration: 300 })
     expect(count.writes).toBe(0)
     await run
 
     expect(count.writes).toBe(1)
+    expect(positions(graph)).not.toEqual(start)
     expect(positions(graph).every(Number.isFinite)).toBe(true)
   }
 })
 
+test('reduced motion does not change the layout reached', async () => {
+  const usual = fixture()
+  await layoutOrganic(usual, { worker: false })
+
+  await emulateReducedMotion(true)
+  const reduced = fixture()
+  await layoutOrganic(reduced, { worker: false })
+
+  expect(positions(reduced)).toEqual(positions(usual))
+})
+
 test('with reduced motion, an abort still leaves the positions reached', async () => {
   await emulateReducedMotion(true)
-  const graph = fixture()
+  const graph = bunched()
+  const start = positions(graph)
   const count = countWrites(graph)
   const controller = new AbortController()
   const run = layoutOrganic(graph, { duration: 60_000, signal: controller.signal })
@@ -85,6 +106,7 @@ test('with reduced motion, an abort still leaves the positions reached', async (
 
   await expect(run).rejects.toMatchObject({ name: 'AbortError' })
   expect(count.writes).toBe(1)
+  expect(positions(graph)).not.toEqual(start)
   expect(positions(graph).every(Number.isFinite)).toBe(true)
 })
 

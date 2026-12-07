@@ -6,14 +6,14 @@ What a view does for keyboard and screen reader users and for people who ask for
 
 ## Keyboard
 
-The view container has `tabindex="0"` and shows the browser's focus ring. Keys act only while the container itself has focus, never page-wide, and cannot be remapped.
+The view container has `tabindex="0"` and shows the browser's focus ring. Keys act only while the container itself has keyboard focus, never page-wide, and cannot be remapped.
 
 | Behavior | Proof, in `view-a11y.browser.test.ts` |
 | --- | --- |
 | Tab reaches the view, which shows a focus ring | "Tab reaches the view, which shows a focus ring" |
 | Arrow keys pan, `+` and `-` zoom | "arrow keys pan, and + and - zoom" |
 | `0` resets the camera | "0 animates the camera back to where it started" |
-| `Escape` clears the focus, then the selection | "Escape clears the focus, then the selection" |
+| `Escape` clears the neighborhood focus, then the selection | "Escape clears the focus, then the selection" |
 | Never page-wide; browser shortcuts are left alone | "keys do nothing unless the view itself has focus, and browser shortcuts are left alone" |
 
 ## Screen readers
@@ -27,14 +27,14 @@ There is no alternative node list or table in v1.
 
 ## Reduced motion
 
-A view follows `prefers-reduced-motion: reduce` on its own. There is no option to override it.
+Views and organic layout follow `prefers-reduced-motion: reduce` on their own. There is no option to override it.
 
 | Behavior | Proof |
 | --- | --- |
 | The focus fit and the camera reset jump | `view-a11y.browser.test.ts`: "with reduced motion, the focus fit and the reset jump" |
 | Organic layout writes positions once, at the end of the run | `organic-layout.browser.test.ts`: "with reduced motion, positions are written once, at the end" |
 
-A node added to the graph while an organic layout runs with reduced motion is given a position but not laid out.
+Organic layout checks the setting as a run starts. With reduced motion, nodes and edges added or removed during the run do not shape the layout, and an added node is given a position but not laid out.
 
 Zooming with the wheel or a pinch, and the glide after a drag, are Sigma's and stay as they are.
 
