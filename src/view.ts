@@ -1,14 +1,16 @@
-import type { AbstractGraph, Attributes } from 'graphology-types'
-import { defaultTheme, edgeLook, nodeLook, type Style, type Theme } from './view-style.js'
+import type { AbstractGraph } from 'graphology-types'
+import { defaultTheme, edgeLook, nodeLook, type StyleRule, type Theme } from './view-style.js'
 
-export interface DrawnEdge {
+export interface DrawnItem {
   id: string
   color: string
   /** A node's radius, or an edge's width, in pixels at the starting zoom. */
   size: number
 }
 
-export interface DrawnNode extends DrawnEdge {
+export type DrawnEdge = DrawnItem
+
+export interface DrawnNode extends DrawnItem {
   /** Pixels from the top left of the container. */
   x: number
   y: number
@@ -24,10 +26,8 @@ export interface View {
 }
 
 export interface ViewOptions {
-  /** Style rule for nodes, given a node's attributes (`kind` included). */
-  nodeStyle?: (attributes: Attributes) => Style
-  /** Style rule for edges, given an edge's attributes (`kind` included). */
-  edgeStyle?: (attributes: Attributes) => Style
+  nodeStyle?: StyleRule
+  edgeStyle?: StyleRule
   /** Colors for dimmed, hovered, and selected items, which are drawn over the style rules. */
   theme?: Partial<Theme>
 }
@@ -42,7 +42,8 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const { Sigma } = await import('sigma')
   const sigma = new Sigma(graph, container, {
     // Sigma's default reads sizes in graph units, so their look would change with a layout's scale.
-    settings: { itemSizesReference: 'screen' },
+    // Sigma's 1.7px floor on edge width would draw light edge weights all alike.
+    settings: { itemSizesReference: 'screen', minEdgeThickness: 0.5 },
     // Sigma tracks hover and selection (`isHighlighted`) itself; dimming is ours.
     customNodeState: { isDimmed: false },
     customEdgeState: { isDimmed: false },

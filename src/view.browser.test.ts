@@ -34,8 +34,7 @@ afterEach(() => {
 const frame = () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
 
 // WebGL clears its buffer once a frame is shown, so read it right after the view draws in the same frame.
-// Returns the alpha of one pixel, given in CSS pixels from the top left of the container.
-async function alphaAt(container: HTMLElement, points: { x: number; y: number }[]): Promise<number[]> {
+async function snapshot(container: HTMLElement): Promise<CanvasRenderingContext2D> {
   await frame()
   const copy = document.createElement('canvas')
   copy.width = container.clientWidth
@@ -44,8 +43,12 @@ async function alphaAt(container: HTMLElement, points: { x: number; y: number }[
   for (const canvas of container.querySelectorAll('canvas')) {
     if (canvas.width && canvas.height) context.drawImage(canvas, 0, 0, copy.width, copy.height)
   }
-  return points.map(({ x, y }) => context.getImageData(Math.round(x), Math.round(y), 1, 1).data[3])
+  return context
 }
+
+// Coordinates are CSS pixels from the top left of the container.
+const alphaAt = (context: CanvasRenderingContext2D, { x, y }: { x: number; y: number }) =>
+  context.getImageData(Math.round(x), Math.round(y), 1, 1).data[3]
 
 test('mount renders the graph', async () => {
   const graph = fixture()
@@ -62,8 +65,9 @@ test('mount renders the graph', async () => {
 
   graph.setNodeAttribute('a', 'color', '#ff0000') // asks for a fresh frame
   // Painted where the nodes are, and only there: sizes are pixels, not graph units.
-  const alphas = await alphaAt(container, [...view.getNodes(), { x: 2, y: 2 }, { x: 100, y: 100 }])
-  expect(alphas.map((alpha) => alpha > 250)).toEqual([true, true, true, false, false])
+  const painted = await snapshot(container)
+  const points = [...view.getNodes(), { x: 2, y: 2 }, { x: 100, y: 100 }]
+  expect(points.map((point) => alphaAt(painted, point) > 250)).toEqual([true, true, true, false, false])
 })
 
 test('a view redraws while organic layout runs in its worker', async () => {
@@ -72,19 +76,24 @@ test('a view redraws while organic layout runs in its worker', async () => {
     nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
     edges: [{ id: 'ab', source: 'a', target: 'b' }],
   })
-  const { view } = await mounted(graph) // no positions yet
+  const { container, view } = await mounted(graph) // no positions yet
 
   let running = true
   // The default duration: with software WebGL the worker's first positions can take half a second.
   const layout = layoutOrganic(graph).finally(() => (running = false))
-  const drawings = new Set<string>()
+  const positions = new Set<string>()
+  const paintings = new Set<string>()
   while (running) {
-    await frame()
-    if (running) drawings.add(JSON.stringify(view.getNodes()))
+    await new Promise((resolve) => setTimeout(resolve)) // lets the view ask for its frame before the snapshot does
+    const painted = await snapshot(container)
+    if (!running) break
+    positions.add(JSON.stringify(view.getNodes()))
+    paintings.add(painted.canvas.toDataURL())
   }
   await layout
 
-  expect(drawings.size).toBeGreaterThan(2)
+  expect(positions.size).toBeGreaterThan(2)
+  expect(paintings.size).toBeGreaterThan(2)
 })
 
 test('style rules set color and size by kind or attribute', async () => {
@@ -101,6 +110,24 @@ test('style rules set color and size by kind or attribute', async () => {
     { id: 'ab', color: '#ff0000', size: 6 },
     { id: 'bc', color: '#ccc', size: 1 },
   ])
+})
+
+test('light edge weights are still drawn at different widths', async () => {
+  const inkAcrossEdge = async (size: number) => {
+    const graph = fixture()
+    const { container, view } = await mounted(graph, { edgeStyle: () => ({ size }) })
+    const [a, b] = view.getNodes()
+    graph.setNodeAttribute('a', 'color', '#ff0000') // asks for a fresh frame
+    const painted = await snapshot(container)
+    // A column of pixels across the middle of the level edge from a to b.
+    const column = Array.from({ length: 21 }, (_, i) => alphaAt(painted, { x: (a.x + b.x) / 2, y: a.y - 10 + i }))
+    container.remove()
+    return column.reduce((sum, alpha) => sum + alpha, 0)
+  }
+
+  const thin = await inkAcrossEdge(0.6)
+  expect(thin).toBeGreaterThan(0)
+  expect(await inkAcrossEdge(1.6)).toBeGreaterThan(thin * 1.5)
 })
 
 test('hovering a node highlights it over its style rule, in the theme color', async () => {

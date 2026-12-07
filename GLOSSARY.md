@@ -36,6 +36,10 @@ _Avoid_: Canvas, renderer, widget
 A rule of the app's that gives nodes or edges a color or size from their kind or attributes. Hover, selection, and dimming are drawn over it.
 _Avoid_: Theme (the colors for those three states), mapping
 
+**Theme**:
+The colors a view draws dimmed, hovered, and selected items in.
+_Avoid_: Palette, skin
+
 **Selection**:
 The set of nodes the user or the app has picked in a view. Edges are never selected.
 _Avoid_: Active nodes, picked nodes

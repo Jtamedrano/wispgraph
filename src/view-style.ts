@@ -1,12 +1,17 @@
+import type { Attributes } from 'graphology-types'
+
 /** What a style rule may change. A value left out or `undefined` keeps the default. */
 export interface Style {
   color?: string
-  /** A node's radius, or an edge's width. */
+  /** A node's radius, or an edge's width, in pixels. Edges are drawn at least 0.5px wide. */
   size?: number
 }
 
+/** Given a node's or edge's attributes, `kind` included. */
+export type StyleRule = (attributes: Attributes) => Style
+
 // An `undefined` value would otherwise erase the default, e.g. `size: weight` on an edge without a weight.
-function defined(style: Style = {}): Style {
+function withoutUndefined(style: Style = {}): Style {
   return Object.fromEntries(Object.entries(style).filter(([, value]) => value !== undefined))
 }
 
@@ -34,7 +39,7 @@ export interface ItemState {
 export function nodeLook(style: Style | undefined, state: ItemState, theme: Theme) {
   const { isHovered, isHighlighted, isDimmed } = state
   return {
-    ...defined(style),
+    ...withoutUndefined(style),
     ...(isDimmed && { color: theme.dimColor, labelVisibility: 'hidden' as const }),
     // Sigma raises a hovered node a layer; its label must follow, or the backing covers it.
     ...(isHovered && {
@@ -56,7 +61,7 @@ export function nodeLook(style: Style | undefined, state: ItemState, theme: Them
 /** Edges are never selected. */
 export function edgeLook(style: Style | undefined, { isHovered, isDimmed }: ItemState, theme: Theme): Style {
   return {
-    ...defined(style),
+    ...withoutUndefined(style),
     ...(isDimmed && { color: theme.dimColor }),
     ...(isHovered && { color: theme.highlightColor }),
   }
