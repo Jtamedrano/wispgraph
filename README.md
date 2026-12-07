@@ -76,7 +76,7 @@ _To be written by Jesse._
 
 _To be written by Jesse._
 
-<!-- Facts to draw on: docs/adr/0001-mit-license-elkjs-isolated.md (EPL accepted over a homegrown layered layout; dagre ruled out).
+<!-- Facts to draw on: docs/adr/0001-mit-license-elkjs-isolated.md (EPL accepted over a homegrown hierarchical layout; dagre ruled out).
      Hierarchical node sizes and edge routes: https://github.com/Jtamedrano/wispgraph/issues/26 -->
 
 ### Performance
@@ -109,7 +109,8 @@ _To be written by Jesse._
   })
   ```
 
-- Organic layout runs for a fixed time (2 seconds by default), not until it has settled.
+- In a browser, organic layout runs for a fixed time (2 seconds by default), not until it has settled.
+- A style rule is rerun for an item only when the view redraws that item, so it should style from the attributes it is given.
 - Performance was measured on one laptop (Apple M1 Pro), in Chromium only, on synthetic graphs.
 - Keyboard users can pan, zoom, reset, and clear, but can't move between nodes; an app needs its own way to pick one, such as the demo's search box. There is no list or table alternative to the drawing, and no screen reader has been tried yet.
 - Only nodes can be selected, not edges.
