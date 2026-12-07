@@ -51,4 +51,4 @@ Proof: `view-style.test.ts`: "the default selection and highlight colors have 3:
 
 Tabbing through nodes, arrow-key moves between neighbors, and a library search API.
 
-Keyboard users reach a node through the demo's search box, which belongs to [Example site and synthetic presets](https://github.com/Jtamedrano/wispgraph/issues/9) and is not built yet. Demo step, once it is: type a node's label in the search box and press Enter; the node is selected and its neighborhood focused.
+Keyboard users reach a node through the demo's search box, which belongs to [Demo real graph and search](https://github.com/Jtamedrano/wispgraph/issues/32) and is not built yet. Demo step, once it is: type a node's label in the search box and press Enter; the node is selected and its neighborhood focused.
