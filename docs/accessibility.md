@@ -1,0 +1,49 @@
+# Accessibility
+
+What a view does for keyboard and screen reader users and for people who ask for less motion, with the proof of each. The scope was settled in [What is the keyboard and accessibility scope?](https://github.com/Jtamedrano/wispgraph/issues/23).
+
+`npm test` runs every test named here. Test files are in `src/`.
+
+## Keyboard
+
+The view container has `tabindex="0"` and shows the browser's focus ring. Keys act only while the container itself has focus, never page-wide, and cannot be remapped.
+
+| Behavior | Proof, in `view-a11y.browser.test.ts` |
+| --- | --- |
+| Tab reaches the view, which shows a focus ring | "Tab reaches the view, which shows a focus ring" |
+| Arrow keys pan, `+` and `-` zoom | "arrow keys pan, and + and - zoom" |
+| `0` resets the camera | "0 animates the camera back to where it started" |
+| `Escape` clears the focus, then the selection | "Escape clears the focus, then the selection" |
+| Never page-wide; browser shortcuts are left alone | "keys do nothing unless the view itself has focus, and browser shortcuts are left alone" |
+
+## Screen readers
+
+| Behavior | Proof, in `view-a11y.browser.test.ts` |
+| --- | --- |
+| The container has `role="group"`, `aria-roledescription="graph"`, and an `aria-label` from the `label` option (default "Graph") | "the container is a named group for screen readers, until the view is destroyed" |
+| A visually hidden live region announces "Selected: <label>" (the id for a node without a label), "<n> nodes selected", and "Selection cleared" | "a hidden live region announces selection changes" |
+
+There is no alternative node list or table in v1.
+
+## Reduced motion
+
+A view follows `prefers-reduced-motion: reduce` on its own. There is no option to override it.
+
+| Behavior | Proof |
+| --- | --- |
+| The focus fit and the camera reset jump | `view-a11y.browser.test.ts`: "with reduced motion, the focus fit and the reset jump" |
+| Organic layout writes positions once, at the end of the run | `organic-layout.browser.test.ts`: "with reduced motion, positions are written once, at the end" |
+
+Zooming with the wheel or a pinch, and the glide after a drag, are Sigma's and stay as they are.
+
+## Contrast
+
+The default `selectionColor` and `highlightColor` have at least 3:1 contrast against the default, white, background. A selected node also shows its label on a backing, so selection is not color alone. Dimmed items are exempt.
+
+Proof: `view-style.test.ts`: "the default selection and highlight colors have 3:1 contrast on the default, white, background" and "a selected node is not shown by color alone".
+
+## Not in v1
+
+Tabbing through nodes, arrow-key moves between neighbors, and a library search API.
+
+Keyboard users reach a node through the demo's search box, which belongs to [Example site and synthetic presets](https://github.com/Jtamedrano/wispgraph/issues/9) and is not built yet. Demo step, once it is: type a node's label in the search box and press Enter; the node is selected and its neighborhood focused.

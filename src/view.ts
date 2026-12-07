@@ -1,5 +1,6 @@
 import type { AbstractGraph } from 'graphology-types'
 import { neighborhood, type NodePredicate } from './graph-queries.js'
+import { prefersReducedMotion } from './reduced-motion.js'
 import { defaultTheme, edgeLook, nodeLook, type StyleRule, type Theme } from './view-style.js'
 
 export interface DrawnItem {
@@ -67,15 +68,28 @@ export interface ViewOptions {
   edgeStyle?: StyleRule
   /** Colors for dimmed, hovered, and selected items, which are drawn over the style rules. */
   theme?: Partial<Theme>
+  /** What screen readers call the view. Default "Graph". */
+  label?: string
 }
+
+// How far each arrow key moves the view, in pixels.
+const pans: Record<string, [x: number, y: number]> = {
+  ArrowLeft: [-50, 0],
+  ArrowRight: [50, 0],
+  ArrowUp: [0, -50],
+  ArrowDown: [0, 50],
+}
+const ZOOM_STEP = 1.5
 
 /**
  * Draws `graph` into `container`, which must have a width and a height, and redraws as the graph changes.
  * A double click is two clicks, and does not zoom.
+ * The container is made focusable: while it has focus, arrow keys pan, `+` and `-` zoom, `0` resets the camera,
+ * and `Escape` ends the focus and then clears the selection.
  * Async because Sigma is loaded on first use: it cannot be imported outside a browser.
  */
 export async function mount(container: HTMLElement, graph: AbstractGraph, options: ViewOptions = {}): Promise<View> {
-  const { nodeStyle, edgeStyle } = options
+  const { nodeStyle, edgeStyle, label = 'Graph' } = options
   const theme = { ...defaultTheme, ...options.theme }
   const { Sigma } = await import('sigma')
 
@@ -121,6 +135,19 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     if (!destroyed && wanted !== sigma.getSetting('enableEdgeEvents')) sigma.setSetting('enableEdgeEvents', wanted)
   }
 
+  const containerAttributes = { tabindex: '0', role: 'group', 'aria-roledescription': 'graph', 'aria-label': label }
+  for (const [name, value] of Object.entries(containerAttributes)) container.setAttribute(name, value)
+  // Read out by screen readers, not seen. Sigma's `kill` removes it with the canvases.
+  const announcer = container.appendChild(document.createElement('div'))
+  announcer.setAttribute('aria-live', 'polite')
+  announcer.style.cssText =
+    'position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap'
+  const announce = (ids: string[]) => {
+    if (ids.length > 1) announcer.textContent = `${ids.length} nodes selected`
+    else if (ids.length) announcer.textContent = `Selected: ${graph.getNodeAttribute(ids[0], 'label') || ids[0]}`
+    else announcer.textContent = 'Selection cleared'
+  }
+
   let selection = new Set<string>()
   const select = (ids: string[]) => {
     if (destroyed) return
@@ -134,6 +161,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       removed.filter((id) => graph.hasNode(id)),
       { isHighlighted: false },
     )
+    announce([...next]) // before the handlers, which may change the selection again
     emit('selectionChange', { ids: [...next] })
   }
 
@@ -144,6 +172,13 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     inFocus = focus && new Set(neighborhood(graph, focus.id, focus.depth, (id) => !isHidden(id)).nodes)
     sigma.refresh()
     forgetGone()
+  }
+
+  const motion = () => (prefersReducedMotion() ? { duration: 0 } : {})
+
+  const clearFocus = () => {
+    focus = undefined
+    redraw()
   }
 
   const fitCamera = (ids: Set<string>) => {
@@ -160,8 +195,31 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       ...sigma.viewportToFramedGraph({ x: (left + right) / 2, y: (top + bottom) / 2 }),
       // A lone node has no size to fit, so it gets ten times the starting zoom. A tight cluster stops at a hundred.
       ratio: scale ? Math.max(camera.ratio * scale, 0.01) : 0.1,
-    })
+    }, motion())
   }
+
+  // Keys move at once, so a held key does not lag. `animate` rather than `setState`, to stop any animation under way.
+  const jump = (state: Partial<ViewEvents['cameraChange']>) => sigma.getCamera().animate(state, { duration: 0 })
+  const pan = ([dx, dy]: [number, number]) => {
+    const { width, height } = sigma.getDimensions()
+    const cameraState = sigma.getCamera().getState() // Sigma's own matrix lags until the next frame
+    jump(sigma.viewportToFramedGraph({ x: width / 2 + dx, y: height / 2 + dy }, { cameraState }))
+  }
+  const onKeyDown = (event: KeyboardEvent) => {
+    // Not keys typed into something of the app's inside the container, and not browser shortcuts.
+    if (event.target !== container || event.ctrlKey || event.metaKey || event.altKey) return
+    const { key } = event
+    const camera = sigma.getCamera()
+    if (key in pans) pan(pans[key])
+    else if (key === '+') jump({ ratio: camera.ratio / ZOOM_STEP })
+    else if (key === '-') jump({ ratio: camera.ratio * ZOOM_STEP })
+    else if (key === '0') camera.reset(motion())
+    else if (key === 'Escape' && focus) clearFocus()
+    else if (key === 'Escape' && selection.size) select([])
+    else return
+    event.preventDefault()
+  }
+  container.addEventListener('keydown', onKeyDown)
 
   // Sigma reports a click, or even a pan, that soon follows another only as a double click, and zooms.
   // So a double click counts as a click unless it was a pan, and never zooms.
@@ -262,10 +320,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       // `redraw` emits events, whose handlers may have ended the focus or the view.
       if (inFocus && !destroyed) fitCamera(inFocus)
     },
-    clearFocus() {
-      focus = undefined
-      redraw()
-    },
+    clearFocus,
     getNodes: () =>
       graph.nodes().flatMap((id) => {
         const drawn = sigma.getNodeDisplayData(id)
@@ -280,6 +335,8 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       }),
     destroy: () => {
       destroyed = true
+      container.removeEventListener('keydown', onKeyDown)
+      for (const name of Object.keys(containerAttributes)) container.removeAttribute(name)
       for (const removal of removals) graph.off(removal, forgetGone)
       for (const change of changes) graph.off(change, scheduleRedraw)
       sigma.kill()

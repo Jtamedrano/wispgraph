@@ -1,5 +1,8 @@
-import { expect, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
+import { emulateReducedMotion } from './emulate-reduced-motion.js'
 import { layoutOrganic, toGraph } from './index.js'
+
+afterEach(() => emulateReducedMotion(false))
 
 const fixture = () =>
   toGraph({
@@ -54,4 +57,47 @@ test('nodes added during the run are placed too', async () => {
   await run
 
   expect(graph.mapNodes((_, { x, y }) => [x, y]).flat().every(Number.isFinite)).toBe(true)
+})
+
+const positions = (graph: ReturnType<typeof fixture>) => graph.mapNodes((_, { x, y }) => [x, y]).flat()
+
+test('with reduced motion, positions are written once, at the end', async () => {
+  await emulateReducedMotion(true)
+  for (const worker of [true, false]) {
+    const graph = fixture()
+    const count = countWrites(graph)
+    const run = layoutOrganic(graph, { worker, duration: 300 })
+    expect(count.writes).toBe(0)
+    await run
+
+    expect(count.writes).toBe(1)
+    expect(positions(graph).every(Number.isFinite)).toBe(true)
+  }
+})
+
+test('with reduced motion, an abort still leaves the positions reached', async () => {
+  await emulateReducedMotion(true)
+  const graph = fixture()
+  const count = countWrites(graph)
+  const controller = new AbortController()
+  const run = layoutOrganic(graph, { duration: 60_000, signal: controller.signal })
+  setTimeout(() => controller.abort(), 100)
+
+  await expect(run).rejects.toMatchObject({ name: 'AbortError' })
+  expect(count.writes).toBe(1)
+  expect(positions(graph).every(Number.isFinite)).toBe(true)
+})
+
+test('with reduced motion, nodes added or removed during the run are no trouble', async () => {
+  await emulateReducedMotion(true)
+  const graph = fixture()
+  const run = layoutOrganic(graph, { duration: 300 })
+  setTimeout(() => {
+    graph.addNode('d')
+    graph.dropNode('a')
+  }, 100)
+  await run
+
+  expect(graph.nodes()).toEqual(['b', 'c', 'd'])
+  expect(positions(graph).every(Number.isFinite)).toBe(true)
 })

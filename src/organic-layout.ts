@@ -2,6 +2,7 @@ import fa2 from 'graphology-layout-forceatlas2'
 import fa2Worker from 'graphology-layout-forceatlas2/worker.js'
 import type { AbstractGraph, Attributes } from 'graphology-types'
 import { abortError, throwIfAborted } from './abort.js'
+import { prefersReducedMotion } from './reduced-motion.js'
 
 // CommonJS package whose types say `export default`, which `nodenext` reads one level too deep.
 const forceAtlas2 = fa2 as unknown as typeof fa2.default
@@ -22,10 +23,33 @@ export interface OrganicLayoutOptions {
   signal?: AbortSignal
 }
 
-/** Writes `x`/`y` onto every node of `graph`. Nodes that already have them start there. */
+/**
+ * Writes `x`/`y` onto every node of `graph`. Nodes that already have them start there.
+ * While `prefers-reduced-motion: reduce` matches, they are written once, at the end of the run.
+ */
 export async function layoutOrganic(graph: AbstractGraph, options: OrganicLayoutOptions = {}): Promise<void> {
-  const { worker = true, duration = 2000, iterations = 100, seed = 1, advanced, signal } = options
-  throwIfAborted(signal)
+  throwIfAborted(options.signal)
+  if (!prefersReducedMotion()) return run(graph, options)
+
+  // Laid out on a copy, so that a view of `graph` does not show the nodes moving.
+  const copy = graph.copy()
+  try {
+    await run(copy, options)
+  } finally {
+    // ponytail: a node added during the run is placed but not laid out; mirror additions onto the copy if that shows.
+    const place = placer(options.seed)
+    graph.updateEachNodeAttributes((node, attributes) => {
+      if (copy.hasNode(node)) {
+        const { x, y } = copy.getNodeAttributes(node)
+        Object.assign(attributes, { x, y })
+      }
+      return place(attributes)
+    })
+  }
+}
+
+async function run(graph: AbstractGraph, options: OrganicLayoutOptions): Promise<void> {
+  const { worker = true, duration = 2000, iterations = 100, seed, advanced, signal } = options
   const place = placer(seed)
   graph.updateEachNodeAttributes((_, attributes) => place(attributes))
   const settings = { ...forceAtlas2.inferSettings(graph), ...advanced }
@@ -73,7 +97,7 @@ async function runInWorker(
 type Place = (attributes: Attributes) => Attributes
 
 // ForceAtlas2 needs a start position on every node.
-function placer(seed: number): Place {
+function placer(seed = 1): Place {
   const random = mulberry32(seed)
   return (attributes) => {
     const x = random()

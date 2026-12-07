@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { edgeLook, nodeLook } from './view-style.js'
+import { defaultTheme, edgeLook, nodeLook } from './view-style.js'
 
 const theme = { dimColor: 'dim', highlightColor: 'hover', selectionColor: 'selected' }
 const none = { isHovered: false, isHighlighted: false, isDimmed: false }
@@ -43,4 +43,25 @@ test('selection wins over hover, and both win over dimming', () => {
     color: 'hover',
     labelVisibility: 'visible',
   })
+})
+
+// WCAG 2 contrast ratio of two `#rrggbb` colors.
+const contrast = (one: string, other: string) => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((at) => {
+      const channel = parseInt(hex.slice(at, at + 2), 16) / 255
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const [light, dark] = [luminance(one), luminance(other)].sort((a, b) => b - a)
+  return (light + 0.05) / (dark + 0.05)
+}
+
+// Dimmed items are exempt: they are meant to fade into the background.
+test('the default selection and highlight colors have 3:1 contrast on the default, white, background', () => {
+  expect(contrast('#000000', '#ffffff')).toBeCloseTo(21)
+  for (const color of [defaultTheme.selectionColor, defaultTheme.highlightColor]) {
+    expect(contrast(color, '#ffffff')).toBeGreaterThanOrEqual(3)
+  }
 })
