@@ -13,7 +13,7 @@ An optional string naming what sort of thing a node or edge is.
 _Avoid_: Type, category
 
 **Metadata**:
-The app's own values on a node or edge. `kind` is reserved. Empty metadata is the same as none.
+The app's own JSON values on a node or edge. `kind` is reserved. Empty metadata is the same as none.
 _Avoid_: Props, data
 
 **View**:

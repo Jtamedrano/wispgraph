@@ -5,15 +5,13 @@ const VERSION = 1
 
 export type Metadata = Record<string, unknown>
 
-interface Item {
+export interface GraphNode {
   id: string
   kind?: string
   metadata?: Metadata
 }
 
-export interface GraphNode extends Item {}
-
-export interface GraphEdge extends Item {
+export interface GraphEdge extends GraphNode {
   source: string
   target: string
 }
@@ -37,12 +35,12 @@ const itemRules = {
  * `metadata` keys and `kind` become flat graph attributes.
  * Throws on invalid input, so parsed JSON can be passed straight in.
  * Invalid means breaking the GraphData rules; text that does not parse is `JSON.parse`'s error.
- * Metadata is deep-copied. Empty metadata is the same as none.
+ * Metadata must hold only JSON values and is deep-copied. Empty metadata is the same as none.
  */
 export function toGraph(data: unknown): MultiDirectedGraph {
   validate(data)
   const graph = new MultiDirectedGraph()
-  const { nodes, edges } = copy(data)
+  const { nodes, edges } = structuredClone(data)
   for (const node of nodes) {
     graph.addNode(node.id, toAttributes(node))
   }
@@ -62,7 +60,7 @@ export function fromGraph(graph: AbstractGraph): GraphData {
     edges: graph.mapEdges((id, attrs, source, target) => ({ id, source, target, ...fromAttributes(attrs) })),
   }
   validate(data)
-  return copy(data)
+  return structuredClone(data)
 }
 
 // Duplicate ids and edges to missing nodes are left to graphology, which throws on both.
@@ -84,6 +82,7 @@ function validate(data: unknown): asserts data is GraphData {
       check(kind === undefined || typeof kind === 'string', `${path}.kind must be a string`)
       check(metadata === undefined || isObject(metadata), `${path}.metadata must be an object`)
       check(metadata === undefined || !('kind' in metadata), `${path}.metadata.kind is reserved; use ${path}.kind`)
+      check(metadata === undefined || isJson(metadata), `${path}.metadata must hold only JSON values`)
     })
   }
 }
@@ -96,26 +95,35 @@ function checkFields(value: object, allowed: object, path: string): void {
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+  if (typeof value !== 'object' || value === null) return false
+  // Only plain objects: a Map or class instance would lose its contents.
+  const proto = Object.getPrototypeOf(value)
+  return proto === Object.prototype || proto === null
+}
+
+// Anything JSON cannot hold would be lost or changed by `JSON.stringify`.
+function isJson(value: unknown, ancestors = new Set<object>()): boolean {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return true
+  if (typeof value === 'number') return Number.isFinite(value)
+  if (!Array.isArray(value) && !isObject(value)) return false
+  if (ancestors.has(value)) return false
+  ancestors.add(value)
+  // `Array.from` turns holes into `undefined`, which `every` would otherwise skip.
+  const children: unknown[] = Array.isArray(value) ? Array.from(value) : Object.values(value)
+  const ok = children.every((child) => isJson(child, ancestors))
+  ancestors.delete(value)
+  return ok
 }
 
 function check(condition: boolean, message: string): asserts condition {
   if (!condition) throw new TypeError(`Invalid GraphData: ${message}`)
 }
 
-function copy<T>(value: T): T {
-  try {
-    return structuredClone(value)
-  } catch (cause) {
-    throw new TypeError('Invalid GraphData: metadata cannot be copied', { cause })
-  }
-}
-
-function toAttributes({ kind, metadata }: Item): Attributes {
+function toAttributes({ kind, metadata }: GraphNode): Attributes {
   return kind === undefined ? { ...metadata } : { ...metadata, kind }
 }
 
-function fromAttributes({ kind, ...metadata }: Attributes): Pick<Item, 'kind' | 'metadata'> {
+function fromAttributes({ kind, ...metadata }: Attributes): Pick<GraphNode, 'kind' | 'metadata'> {
   return {
     ...(kind === undefined ? {} : { kind }),
     ...(Object.keys(metadata).length ? { metadata } : {}),

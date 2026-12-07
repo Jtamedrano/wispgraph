@@ -45,6 +45,7 @@ test.each<[string, unknown, RegExp]>([
   ['a numeric node id', { ...valid, nodes: [{ id: 1 }] }, /nodes\[0\]\.id/],
   ['a numeric kind', { ...valid, nodes: [{ id: 'a', kind: 1 }] }, /nodes\[0\]\.kind/],
   ['array metadata', { ...valid, nodes: [{ id: 'a', metadata: [] }] }, /nodes\[0\]\.metadata/],
+  ['Map metadata', { ...valid, nodes: [{ id: 'a', metadata: new Map([['x', 1]]) }] }, /nodes\[0\]\.metadata/],
   ['kind inside metadata', { ...valid, nodes: [{ id: 'a', metadata: { kind: 'x' } }] }, /metadata\.kind/],
   ['an unknown top-level field', { ...valid, meta: {} }, /meta is not a field/],
   ['an attribute outside metadata', { ...valid, nodes: [{ id: 'a', label: 'A' }] }, /nodes\[0\]\.label is not a field/],
@@ -94,8 +95,20 @@ test('fromGraph rejects graph attributes, which GraphData cannot hold', () => {
   expect(() => fromGraph(graph)).toThrow(/graph attributes/)
 })
 
-test('metadata that cannot be copied is invalid GraphData', () => {
-  const data = { version: 1, nodes: [{ id: 'a', metadata: { run: () => {} } }], edges: [] }
+const cycle: Record<string, unknown> = {}
+cycle.self = cycle
 
-  expect(() => toGraph(data)).toThrow(/Invalid GraphData: metadata cannot be copied/)
+test.each<[string, unknown]>([
+  ['a function', () => {}],
+  ['a Date', new Date(0)],
+  ['a nested Map', [new Map()]],
+  ['a BigInt', 1n],
+  ['NaN', NaN],
+  ['undefined', undefined],
+  ['an array hole', new Array(1)],
+  ['a cycle', cycle],
+])('rejects %s in metadata, which JSON cannot hold', (_, x) => {
+  const data = { version: 1, nodes: [{ id: 'a', metadata: { x } }], edges: [] }
+
+  expect(() => toGraph(data)).toThrow(/Invalid GraphData: nodes\[0\]\.metadata must hold only JSON values/)
 })
