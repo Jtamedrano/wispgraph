@@ -6,6 +6,8 @@ const src = (file: string) => fileURLToPath(new URL(`../src/${file}`, import.met
 export default defineConfig({
   // `/wispgraph/` for GitHub Pages.
   base: process.env.BASE_PATH ?? '/',
+  // The build strips license headers, and ADR 0001 says the demo must keep elkjs's notices.
+  build: { license: { fileName: 'licenses.txt' } },
   resolve: {
     alias: [
       { find: /^wispgraph$/, replacement: src('index.ts') },
