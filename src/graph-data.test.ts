@@ -1,6 +1,6 @@
 import { MultiDirectedGraph, MultiGraph } from 'graphology'
 import { expect, test } from 'vitest'
-import { fromGraph, toGraph, type GraphData } from './index.js'
+import { fromGraph, toGraph, type GraphData, type Metadata } from './index.js'
 
 const json = `{
   "version": 1,
@@ -112,3 +112,7 @@ test.each<[string, unknown]>([
 
   expect(() => toGraph(data)).toThrow(/Invalid GraphData: nodes\[0\]\.metadata must hold only JSON values/)
 })
+
+// Typecheck only: `tsc` fails if `Metadata` starts accepting non-JSON values.
+// @ts-expect-error
+const notJson: Metadata = { at: new Date(0) }
