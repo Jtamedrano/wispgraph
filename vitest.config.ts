@@ -13,6 +13,8 @@ export default defineConfig({
         test: {
           name: 'browser',
           include: [browserTests],
+          // The files share one mouse, keyboard focus, and emulated media settings.
+          fileParallelism: false,
           browser: { enabled: true, headless: true, provider: playwright(), instances: [{ browser: 'chromium' }] },
         },
       },
