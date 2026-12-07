@@ -1,86 +1,97 @@
 import { MultiDirectedGraph } from 'graphology'
-import type { Attributes } from 'graphology-types'
+import type { AbstractGraph, Attributes } from 'graphology-types'
+
+const VERSION = 1
 
 export type Metadata = Record<string, unknown>
 
-export interface GraphNode {
+interface Item {
   id: string
   kind?: string
   metadata?: Metadata
 }
 
-export interface GraphEdge {
-  id: string
+export interface GraphNode extends Item {}
+
+export interface GraphEdge extends Item {
   source: string
   target: string
-  kind?: string
-  metadata?: Metadata
 }
 
 export interface GraphData {
-  version: 1
+  version: typeof VERSION
   nodes: GraphNode[]
   edges: GraphEdge[]
+}
+
+// `satisfies` fails the typecheck if these lists drift from the types above.
+const dataFields = { version: true, nodes: true, edges: true } satisfies Record<keyof GraphData, true>
+const nodeFields = { id: true, kind: true, metadata: true } satisfies Record<keyof GraphNode, true>
+const edgeFields = { ...nodeFields, source: true, target: true } satisfies Record<keyof GraphEdge, true>
+const itemRules = {
+  nodes: { fields: nodeFields, requiredStrings: ['id'] satisfies (keyof GraphNode)[] },
+  edges: { fields: edgeFields, requiredStrings: ['id', 'source', 'target'] satisfies (keyof GraphEdge)[] },
 }
 
 /**
  * `metadata` keys and `kind` become flat graph attributes.
  * Throws on invalid input, so parsed JSON can be passed straight in.
+ * Invalid means breaking the GraphData rules; text that does not parse is `JSON.parse`'s error.
  * Metadata is deep-copied. Empty metadata is the same as none.
  */
-export function toGraph(data: GraphData): MultiDirectedGraph {
+export function toGraph(data: unknown): MultiDirectedGraph {
   validate(data)
   const graph = new MultiDirectedGraph()
-  const { nodes, edges } = structuredClone(data)
-  for (const { id, kind, metadata } of nodes) {
-    graph.addNode(id, toAttributes(kind, metadata))
+  const { nodes, edges } = copy(data)
+  for (const node of nodes) {
+    graph.addNode(node.id, toAttributes(node))
   }
-  for (const { id, source, target, kind, metadata } of edges) {
-    graph.addEdgeWithKey(id, source, target, toAttributes(kind, metadata))
+  for (const edge of edges) {
+    graph.addEdgeWithKey(edge.id, edge.source, edge.target, toAttributes(edge))
   }
   return graph
 }
 
 /** Every attribute except `kind` goes back into `metadata`. */
-export function fromGraph(graph: MultiDirectedGraph): GraphData {
+export function fromGraph(graph: AbstractGraph): GraphData {
   check(graph.undirectedSize === 0, 'undirected edges are not supported')
+  check(Object.keys(graph.getAttributes()).length === 0, 'graph attributes are not supported')
   const data: GraphData = {
-    version: 1,
+    version: VERSION,
     nodes: graph.mapNodes((id, attrs) => ({ id, ...fromAttributes(attrs) })),
     edges: graph.mapEdges((id, attrs, source, target) => ({ id, source, target, ...fromAttributes(attrs) })),
   }
   validate(data)
-  return structuredClone(data)
+  return copy(data)
 }
 
 // Duplicate ids and edges to missing nodes are left to graphology, which throws on both.
-function validate(data: unknown): void {
+function validate(data: unknown): asserts data is GraphData {
   check(isObject(data), 'expected an object')
-  check(data.version === 1, 'version must be 1')
-  checkFields(data, ['version', 'nodes', 'edges'], '')
-  const idFields = { nodes: ['id'], edges: ['id', 'source', 'target'] }
-  for (const [name, ids] of Object.entries(idFields)) {
+  check(data.version === VERSION, `version must be ${VERSION}`)
+  checkFields(data, dataFields, '')
+  for (const [name, { fields, requiredStrings }] of Object.entries(itemRules)) {
     const items = data[name]
     check(Array.isArray(items), `${name} must be an array`)
     items.forEach((item: unknown, i) => {
-      const at = `${name}[${i}]`
-      check(isObject(item), `${at} must be an object`)
-      checkFields(item, [...ids, 'kind', 'metadata'], `${at}.`)
-      for (const key of ids) {
-        check(typeof item[key] === 'string', `${at}.${key} must be a string`)
+      const path = `${name}[${i}]`
+      check(isObject(item), `${path} must be an object`)
+      checkFields(item, fields, `${path}.`)
+      for (const key of requiredStrings) {
+        check(typeof item[key] === 'string', `${path}.${key} must be a string`)
       }
       const { kind, metadata } = item
-      check(kind === undefined || typeof kind === 'string', `${at}.kind must be a string`)
-      check(metadata === undefined || isObject(metadata), `${at}.metadata must be an object`)
-      check(metadata === undefined || !('kind' in metadata), `${at}.metadata.kind is reserved; use ${at}.kind`)
+      check(kind === undefined || typeof kind === 'string', `${path}.kind must be a string`)
+      check(metadata === undefined || isObject(metadata), `${path}.metadata must be an object`)
+      check(metadata === undefined || !('kind' in metadata), `${path}.metadata.kind is reserved; use ${path}.kind`)
     })
   }
 }
 
 // Anything else would be silently lost, e.g. a `label` written outside `metadata`.
-function checkFields(value: object, allowed: string[], path: string): void {
+function checkFields(value: object, allowed: object, path: string): void {
   for (const key of Object.keys(value)) {
-    check(allowed.includes(key), `${path}${key} is not a field`)
+    check(Object.hasOwn(allowed, key), `${path}${key} is not a field`)
   }
 }
 
@@ -92,11 +103,19 @@ function check(condition: boolean, message: string): asserts condition {
   if (!condition) throw new TypeError(`Invalid GraphData: ${message}`)
 }
 
-function toAttributes(kind: string | undefined, metadata: Metadata | undefined): Attributes {
+function copy<T>(value: T): T {
+  try {
+    return structuredClone(value)
+  } catch (cause) {
+    throw new TypeError('Invalid GraphData: metadata cannot be copied', { cause })
+  }
+}
+
+function toAttributes({ kind, metadata }: Item): Attributes {
   return kind === undefined ? { ...metadata } : { ...metadata, kind }
 }
 
-function fromAttributes({ kind, ...metadata }: Attributes): { kind?: string; metadata?: Metadata } {
+function fromAttributes({ kind, ...metadata }: Attributes): Pick<Item, 'kind' | 'metadata'> {
   return {
     ...(kind === undefined ? {} : { kind }),
     ...(Object.keys(metadata).length ? { metadata } : {}),

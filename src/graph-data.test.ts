@@ -53,7 +53,7 @@ test.each<[string, unknown, RegExp]>([
   ['a duplicate node id', { ...valid, nodes: [{ id: 'a' }, { id: 'a' }] }, /"a"/],
   ['a duplicate edge id', { ...valid, edges: [edge, edge] }, /"e"/],
 ])('rejects %s', (_, input, message) => {
-  expect(() => toGraph(input as GraphData)).toThrow(message)
+  expect(() => toGraph(input)).toThrow(message)
 })
 
 test('fromGraph rejects a kind that is not a string', () => {
@@ -85,4 +85,17 @@ test('empty metadata comes back as no metadata', () => {
   const data: GraphData = { version: 1, nodes: [{ id: 'a', metadata: {} }], edges: [] }
 
   expect(fromGraph(toGraph(data)).nodes).toEqual([{ id: 'a' }])
+})
+
+test('fromGraph rejects graph attributes, which GraphData cannot hold', () => {
+  const graph = new MultiDirectedGraph()
+  graph.setAttribute('title', 'T')
+
+  expect(() => fromGraph(graph)).toThrow(/graph attributes/)
+})
+
+test('metadata that cannot be copied is invalid GraphData', () => {
+  const data = { version: 1, nodes: [{ id: 'a', metadata: { run: () => {} } }], edges: [] }
+
+  expect(() => toGraph(data)).toThrow(/Invalid GraphData: metadata cannot be copied/)
 })

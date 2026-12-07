@@ -9,11 +9,11 @@ The versioned JSON form of one graph: nodes, and directed edges that each have a
 _Avoid_: Schema, document, payload
 
 **Kind**:
-An optional string naming what type of thing a node or edge is.
+An optional string naming what sort of thing a node or edge is.
 _Avoid_: Type, category
 
 **Metadata**:
-The app's own values on a node or edge. Each key becomes a graph attribute, so `kind` is not allowed as a key. Empty metadata is the same as none.
+The app's own values on a node or edge. `kind` is reserved. Empty metadata is the same as none.
 _Avoid_: Props, data
 
 **View**:
