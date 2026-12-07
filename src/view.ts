@@ -1,4 +1,5 @@
 import type { AbstractGraph } from 'graphology-types'
+import { neighborhood, type NodePredicate } from './graph-queries.js'
 import { defaultTheme, edgeLook, nodeLook, type StyleRule, type Theme } from './view-style.js'
 
 export interface DrawnItem {
@@ -42,6 +43,19 @@ export interface View {
   clearSelection(): void
   /** The ids of the selected nodes. */
   getSelection(): string[]
+  /**
+   * Dims (the default) or hides the nodes `predicate` rejects, and their edges. Replaces any earlier filter.
+   * Hidden nodes leave the selection.
+   */
+  filter(predicate: NodePredicate, options?: { mode?: 'dim' | 'hide' }): void
+  clearFilter(): void
+  /**
+   * Dims everything outside the neighborhood of `id` and moves the camera to fit it.
+   * Does nothing if `id` is hidden or not a node.
+   */
+  focusNeighborhood(id: string, options?: { depth?: number }): void
+  /** Ends the focus. The camera stays where it is. */
+  clearFocus(): void
   /** Removes the view from the container and stops watching the graph. */
   destroy(): void
 }
@@ -62,20 +76,33 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const { nodeStyle, edgeStyle } = options
   const theme = { ...defaultTheme, ...options.theme }
   const { Sigma } = await import('sigma')
+
+  let filtering: { predicate: NodePredicate; mode: 'dim' | 'hide' } | undefined
+  const rejects = (id: string) => !!filtering && !filtering.predicate(graph.getNodeAttributes(id), id)
+  const isHidden = (id: string) => filtering?.mode === 'hide' && rejects(id)
+  let focus: { id: string; depth: number } | undefined
+  let inFocus: Set<string> | undefined
+  const isDimmed = (id: string) => (filtering?.mode === 'dim' && rejects(id)) || (!!inFocus && !inFocus.has(id))
+  const visibility = (hidden: boolean) => (hidden ? ('hidden' as const) : ('visible' as const))
   const sigma = new Sigma(graph, container, {
     // Sigma's default reads sizes in graph units, so their look would change with a layout's scale.
     // Sigma's 1.7px floor on edge width would draw light edge weights all alike.
     settings: { itemSizesReference: 'screen', minEdgeThickness: 0.5 },
     // Sigma tracks hover and selection (`isHighlighted`) itself; dimming is ours.
-    customNodeState: { isDimmed: false },
-    customEdgeState: { isDimmed: false },
-    nodeReducer: (_, data, attributes, state) => ({
+    nodeReducer: (id, data, attributes, state) => ({
       // Sigma throws on a node without a position; stack those at the origin until a layout places them.
       x: data.x ?? 0,
       y: data.y ?? 0,
-      ...nodeLook(nodeStyle?.(attributes), state, theme),
+      ...nodeLook(nodeStyle?.(attributes), { ...state, isDimmed: isDimmed(id) }, theme),
+      visibility: visibility(isHidden(id)),
     }),
-    edgeReducer: (_, __, attributes, state) => edgeLook(edgeStyle?.(attributes), state, theme),
+    edgeReducer: (id, _, attributes, state) => {
+      const ends = graph.extremities(id)
+      return {
+        ...edgeLook(edgeStyle?.(attributes), { ...state, isDimmed: ends.some(isDimmed) }, theme),
+        visibility: visibility(ends.some(isHidden)),
+      }
+    },
   })
 
   const listeners = new Map<keyof ViewEvents, Set<(event: any) => void>>()
@@ -94,7 +121,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   let selection = new Set<string>()
   const select = (ids: string[]) => {
     if (destroyed) return
-    const next = new Set(ids.filter((id) => graph.hasNode(id)))
+    const next = new Set(ids.filter((id) => graph.hasNode(id) && !isHidden(id)))
     const added = [...next].filter((id) => !selection.has(id))
     const removed = [...selection].filter((id) => !next.has(id))
     if (!added.length && !removed.length) return
@@ -105,6 +132,32 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       { isHighlighted: false },
     )
     emit('selectionChange', { ids: [...next] })
+  }
+
+  // After a change to the filter, the focus, or the graph.
+  const apply = () => {
+    if (destroyed) return
+    if (focus && (!graph.hasNode(focus.id) || isHidden(focus.id))) focus = undefined
+    inFocus = focus && new Set(neighborhood(graph, focus.id, focus.depth, (id) => !isHidden(id)).nodes)
+    sigma.refresh()
+    forgetGone()
+  }
+
+  const fitCamera = (ids: Set<string>) => {
+    const points = [...ids].map((id) => sigma.framedGraphToViewport(sigma.getNodeDisplayData(id)!))
+    const xs = points.map(({ x }) => x)
+    const ys = points.map(({ y }) => y)
+    // ponytail: a loop would be needed past ~100k nodes, where spreading overflows the stack.
+    const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]
+    const { width, height } = sigma.getDimensions()
+    const margin = 40
+    const scale = Math.max((right - left) / (width - 2 * margin), (bottom - top) / (height - 2 * margin))
+    const camera = sigma.getCamera()
+    camera.animate({
+      ...sigma.viewportToFramedGraph({ x: (left + right) / 2, y: (top + bottom) / 2 }),
+      // A lone node has no size to fit; stop at ten times the starting zoom.
+      ratio: Math.max(camera.ratio * scale, 0.1),
+    })
   }
 
   // Sigma reports a click, or even a pan, that soon follows another only as a double click, and zooms.
@@ -141,18 +194,42 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     emit(name, { id, originalEvent })
   }
   sigma.on('enterNode', ({ node, event }) => hover('nodeHover', node, event.original))
-  sigma.on('leaveNode', ({ event }) => hover('nodeHover', null, event.original))
+  // Sigma may report a leave for an item whose leave `forgetGone` already reported.
+  const leave = (name: 'nodeHover' | 'edgeHover', originalEvent: OriginalEvent) => {
+    if (hovered?.name === name) hover(name, null, originalEvent)
+  }
+  sigma.on('leaveNode', ({ event }) => leave('nodeHover', event.original))
   sigma.on('enterEdge', ({ edge, event }) => hover('edgeHover', edge, event.original))
-  sigma.on('leaveEdge', ({ event }) => hover('edgeHover', null, event.original))
+  sigma.on('leaveEdge', ({ event }) => leave('edgeHover', event.original))
 
-  const forgetRemoved = () => {
-    select([...selection]) // which keeps only nodes still in the graph
+  // Drops what was removed or hidden from the selection and the hover.
+  const forgetGone = () => {
+    select([...selection]) // which keeps only nodes still in the graph and not hidden
     if (!hovered) return
     const { name, id, originalEvent } = hovered
-    if (!(name === 'nodeHover' ? graph.hasNode(id) : graph.hasEdge(id))) hover(name, null, originalEvent)
+    const there =
+      name === 'nodeHover'
+        ? graph.hasNode(id) && !isHidden(id)
+        : graph.hasEdge(id) && !graph.extremities(id).some(isHidden)
+    if (!there) hover(name, null, originalEvent)
   }
   const removals = ['nodeDropped', 'edgeDropped', 'cleared', 'edgesCleared'] as const
-  for (const removal of removals) graph.on(removal, forgetRemoved)
+  for (const removal of removals) graph.on(removal, forgetGone)
+
+  // A change can move the neighborhood, or change what the filter says about a node and so about its edges.
+  // Once for a burst of changes.
+  // ponytail: redraws everything, on each frame of a layout too; narrow it if a big filtered graph stutters.
+  let pending = false
+  const reapply = () => {
+    if (pending || !(filtering || focus)) return
+    pending = true
+    queueMicrotask(() => {
+      pending = false
+      apply()
+    })
+  }
+  const changes = [...removals, 'nodeAdded', 'edgeAdded', 'nodeAttributesUpdated', 'eachNodeAttributesUpdated'] as const
+  for (const change of changes) graph.on(change, reapply)
   sigma.getCamera().on('updated', ({ x, y, ratio, angle }) => emit('cameraChange', { x, y, ratio, angle }))
 
   return {
@@ -170,21 +247,40 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     select,
     clearSelection: () => select([]),
     getSelection: () => [...selection],
+    filter(predicate, { mode = 'dim' } = {}) {
+      filtering = { predicate, mode }
+      apply()
+    },
+    clearFilter() {
+      filtering = undefined
+      apply()
+    },
+    focusNeighborhood(id, { depth = 1 } = {}) {
+      if (destroyed || !graph.hasNode(id) || isHidden(id)) return
+      focus = { id, depth }
+      apply()
+      fitCamera(inFocus!)
+    },
+    clearFocus() {
+      focus = undefined
+      apply()
+    },
     getNodes: () =>
       graph.nodes().flatMap((id) => {
         const drawn = sigma.getNodeDisplayData(id)
-        if (!drawn) return []
+        if (!drawn || drawn.visibility === 'hidden') return []
         const { color, size } = drawn
         return [{ id, ...sigma.framedGraphToViewport(drawn), color, size }]
       }),
     getEdges: () =>
       graph.edges().flatMap((id) => {
         const drawn = sigma.getEdgeDisplayData(id)
-        return drawn ? [{ id, color: drawn.color, size: drawn.size }] : []
+        return drawn && drawn.visibility !== 'hidden' ? [{ id, color: drawn.color, size: drawn.size }] : []
       }),
     destroy: () => {
       destroyed = true
-      for (const removal of removals) graph.off(removal, forgetRemoved)
+      for (const removal of removals) graph.off(removal, forgetGone)
+      for (const change of changes) graph.off(change, reapply)
       sigma.kill()
     },
   }
