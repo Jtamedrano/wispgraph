@@ -153,7 +153,8 @@ async function clickable(options?: ViewOptions) {
   const [a, b, c] = view.getNodes().map(({ x, y }) => ({ x, y }))
   const click = (position: { x: number; y: number }, modifiers?: ('Shift' | 'Meta')[]) =>
     userEvent.click(container, { position, modifiers })
-  return { graph, container, view, a, b, c, click }
+  const onEdge = { x: (a.x + b.x) / 2, y: a.y }
+  return { graph, container, view, a, b, c, onEdge, click }
 }
 
 test('a click replaces the selection, Shift or Cmd adds or removes, and a stage click clears it', async () => {
@@ -207,7 +208,7 @@ test('clicks are reported, after the selection they changed', async () => {
   ])
 })
 
-test('quick clicks all count, and never zoom', async () => {
+test('quick clicks all count, and a double click never zooms', async () => {
   const { container, view, a, click } = await clickable()
   const seen = record(view, 'nodeClick', 'stageClick', 'cameraChange')
 
@@ -245,8 +246,7 @@ const redrawn = async () => {
 }
 
 test('edges can be hit only while an edge listener is attached', async () => {
-  const { view, a, b, click } = await clickable()
-  const onEdge = { x: (a.x + b.x) / 2, y: a.y }
+  const { view, a, onEdge, click } = await clickable()
   const seen = record(view, 'stageClick')
   await click(a)
 
@@ -271,12 +271,12 @@ test('edges can be hit only while an edge listener is attached', async () => {
 })
 
 test('edgeHover gives the id on enter and null on leave', async () => {
-  const { container, view, a, b } = await clickable()
+  const { container, view, onEdge } = await clickable()
   await userEvent.hover(container, { position: emptySpot })
   const seen = record(view, 'edgeHover')
   await redrawn()
 
-  await userEvent.hover(container, { position: { x: (a.x + b.x) / 2, y: a.y } })
+  await userEvent.hover(container, { position: onEdge })
   await expect.poll(() => seen).toEqual([['edgeHover', { id: 'ab', originalEvent: true }]])
   await userEvent.hover(container, { position: emptySpot })
   await expect.poll(() => seen.at(-1)).toEqual(['edgeHover', { id: null, originalEvent: true }])
@@ -335,4 +335,54 @@ test('a node removed from the graph leaves the selection', async () => {
     ['selectionChange', { ids: ['b'] }],
     ['selectionChange', { ids: [] }],
   ])
+})
+
+test('panning is not a click, however soon it follows another', async () => {
+  const { container, view, a, click } = await clickable()
+  await click(a)
+  const seen = record(view, 'nodeClick', 'stageClick', 'selectionChange')
+  const pan = () =>
+    userEvent.dragAndDrop(container, container, {
+      sourcePosition: emptySpot,
+      targetPosition: { x: 42, y: 2 },
+      steps: 10,
+    })
+
+  await pan()
+  await pan()
+
+  expect(seen).toEqual([])
+  expect(view.getSelection()).toEqual(['a'])
+})
+
+test('removing the hovered node or edge from the graph reports a leave', async () => {
+  const { graph, container, view, a, onEdge } = await clickable()
+  await userEvent.hover(container, { position: emptySpot })
+  const seen: [string, string | null][] = []
+  view.on('nodeHover', ({ id }) => seen.push(['node', id]))
+  view.on('edgeHover', ({ id }) => seen.push(['edge', id]))
+  await redrawn()
+
+  await userEvent.hover(container, { position: onEdge })
+  await expect.poll(() => seen).toEqual([['edge', 'ab']])
+  graph.dropEdge('ab')
+  expect(seen.at(-1)).toEqual(['edge', null])
+
+  await userEvent.hover(container, { position: a })
+  await expect.poll(() => seen.at(-1)).toEqual(['node', 'a'])
+  graph.dropNode('a')
+  expect(seen.slice(2)).toEqual([
+    ['node', 'a'],
+    ['node', null],
+  ])
+})
+
+test('selecting on a destroyed view does nothing', async () => {
+  const { view } = await clickable()
+
+  view.destroy()
+  view.select(['a'])
+  await redrawn() // a redraw asked for by a destroyed view would fail here
+
+  expect(view.getSelection()).toEqual([])
 })
