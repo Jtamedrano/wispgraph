@@ -34,6 +34,8 @@ A view follows `prefers-reduced-motion: reduce` on its own. There is no option t
 | The focus fit and the camera reset jump | `view-a11y.browser.test.ts`: "with reduced motion, the focus fit and the reset jump" |
 | Organic layout writes positions once, at the end of the run | `organic-layout.browser.test.ts`: "with reduced motion, positions are written once, at the end" |
 
+A node added to the graph while an organic layout runs with reduced motion is given a position but not laid out.
+
 Zooming with the wheel or a pinch, and the glide after a drag, are Sigma's and stay as they are.
 
 ## Contrast

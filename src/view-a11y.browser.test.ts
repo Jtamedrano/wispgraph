@@ -165,6 +165,20 @@ test('the container is a named group for screen readers, until the view is destr
   expect(attributes(container)).toEqual([null, null, null, null])
 })
 
+test('destroy gives the container back the attributes it came with', async () => {
+  const container = document.body.appendChild(document.createElement('div'))
+  container.style.cssText = 'width: 400px; height: 300px'
+  container.setAttribute('aria-label', 'Mine')
+  container.setAttribute('tabindex', '-1')
+  const view = await mount(container, fixture())
+
+  view.destroy()
+
+  expect(container.getAttribute('aria-label')).toBe('Mine')
+  expect(container.getAttribute('tabindex')).toBe('-1')
+  expect(container.hasAttribute('role')).toBe(false)
+})
+
 test('a hidden live region announces selection changes', async () => {
   const { graph, container, view } = await mounted()
   const region = container.querySelector<HTMLElement>('[aria-live="polite"]')!

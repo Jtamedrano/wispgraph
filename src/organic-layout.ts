@@ -29,13 +29,11 @@ export interface OrganicLayoutOptions {
  */
 export async function layoutOrganic(graph: AbstractGraph, options: OrganicLayoutOptions = {}): Promise<void> {
   throwIfAborted(options.signal)
-  if (!prefersReducedMotion()) return run(graph, options)
+  if (!prefersReducedMotion()) return layoutInPlace(graph, options)
 
   // Laid out on a copy, so that a view of `graph` does not show the nodes moving.
   const copy = graph.copy()
-  try {
-    await run(copy, options)
-  } finally {
+  const apply = () => {
     // ponytail: a node added during the run is placed but not laid out; mirror additions onto the copy if that shows.
     const place = placer(options.seed)
     graph.updateEachNodeAttributes((node, attributes) => {
@@ -46,9 +44,18 @@ export async function layoutOrganic(graph: AbstractGraph, options: OrganicLayout
       return place(attributes)
     })
   }
+  const { signal } = options
+  // At once on an abort, so that nothing is written after `abort` returns.
+  signal?.addEventListener('abort', apply)
+  try {
+    await layoutInPlace(copy, options)
+  } finally {
+    signal?.removeEventListener('abort', apply)
+    if (!signal?.aborted) apply()
+  }
 }
 
-async function run(graph: AbstractGraph, options: OrganicLayoutOptions): Promise<void> {
+async function layoutInPlace(graph: AbstractGraph, options: OrganicLayoutOptions): Promise<void> {
   const { worker = true, duration = 2000, iterations = 100, seed, advanced, signal } = options
   const place = placer(seed)
   graph.updateEachNodeAttributes((_, attributes) => place(attributes))

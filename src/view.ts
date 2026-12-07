@@ -136,6 +136,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   }
 
   const containerAttributes = { tabindex: '0', role: 'group', 'aria-roledescription': 'graph', 'aria-label': label }
+  const attributesBefore = Object.keys(containerAttributes).map((name) => [name, container.getAttribute(name)] as const)
   for (const [name, value] of Object.entries(containerAttributes)) container.setAttribute(name, value)
   // Read out by screen readers, not seen. Sigma's `kill` removes it with the canvases.
   const announcer = container.appendChild(document.createElement('div'))
@@ -174,7 +175,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     forgetGone()
   }
 
-  const motion = () => (prefersReducedMotion() ? { duration: 0 } : {})
+  const cameraAnimation = () => (prefersReducedMotion() ? { duration: 0 } : {})
 
   const clearFocus = () => {
     focus = undefined
@@ -195,7 +196,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       ...sigma.viewportToFramedGraph({ x: (left + right) / 2, y: (top + bottom) / 2 }),
       // A lone node has no size to fit, so it gets ten times the starting zoom. A tight cluster stops at a hundred.
       ratio: scale ? Math.max(camera.ratio * scale, 0.01) : 0.1,
-    }, motion())
+    }, cameraAnimation())
   }
 
   // Keys move at once, so a held key does not lag. `animate` rather than `setState`, to stop any animation under way.
@@ -213,7 +214,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     if (key in pans) pan(pans[key])
     else if (key === '+') jump({ ratio: camera.ratio / ZOOM_STEP })
     else if (key === '-') jump({ ratio: camera.ratio * ZOOM_STEP })
-    else if (key === '0') camera.reset(motion())
+    else if (key === '0') camera.reset(cameraAnimation())
     else if (key === 'Escape' && focus) clearFocus()
     else if (key === 'Escape' && selection.size) select([])
     else return
@@ -336,7 +337,10 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     destroy: () => {
       destroyed = true
       container.removeEventListener('keydown', onKeyDown)
-      for (const name of Object.keys(containerAttributes)) container.removeAttribute(name)
+      for (const [name, value] of attributesBefore) {
+        if (value === null) container.removeAttribute(name)
+        else container.setAttribute(name, value)
+      }
       for (const removal of removals) graph.off(removal, forgetGone)
       for (const change of changes) graph.off(change, scheduleRedraw)
       sigma.kill()
