@@ -6,11 +6,16 @@
   "license": "MIT",
   "author": "Jesse Medrano",
   "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./hierarchical": "./src/hierarchical.ts"
+  },
   "scripts": {
     "typecheck": "tsc",
     "test": "vitest run"
   },
   "dependencies": {
+    "elkjs": "^0.12.2",
     "graphology": "^0.26.0",
     "graphology-layout-forceatlas2": "^0.10.1",
     "graphology-types": "^0.24.8",
