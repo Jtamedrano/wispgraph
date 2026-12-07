@@ -32,6 +32,10 @@ _Avoid_: Layered layout, tree layout, DAG layout
 A mounted, interactive rendering of one graph in a page element.
 _Avoid_: Canvas, renderer, widget
 
+**Style rule**:
+A rule of the app's that gives nodes or edges a color or size from their kind or attributes. Hover, selection, and dimming are drawn over it.
+_Avoid_: Theme (the colors for those three states), mapping
+
 **Selection**:
 The set of nodes the user or the app has picked in a view. Edges are never selected.
 _Avoid_: Active nodes, picked nodes

@@ -1,0 +1,63 @@
+/** What a style rule may change. A value left out or `undefined` keeps the default. */
+export interface Style {
+  color?: string
+  /** A node's radius, or an edge's width. */
+  size?: number
+}
+
+// An `undefined` value would otherwise erase the default, e.g. `size: weight` on an edge without a weight.
+function defined(style: Style = {}): Style {
+  return Object.fromEntries(Object.entries(style).filter(([, value]) => value !== undefined))
+}
+
+export interface Theme {
+  dimColor: string
+  highlightColor: string
+  selectionColor: string
+}
+
+// `selectionColor` and `highlightColor` need 3:1 contrast against a white background.
+export const defaultTheme: Theme = {
+  dimColor: '#e5e7eb',
+  highlightColor: '#1d4ed8',
+  selectionColor: '#c2410c',
+}
+
+/** Sigma's names, so a view can pass an item's state straight in. `isHighlighted` means selected. */
+export interface ItemState {
+  isHovered: boolean
+  isHighlighted: boolean
+  isDimmed: boolean
+}
+
+// Later layers win: style rule, dimmed, hovered, selected.
+export function nodeLook(style: Style | undefined, state: ItemState, theme: Theme) {
+  const { isHovered, isHighlighted, isDimmed } = state
+  return {
+    ...defined(style),
+    ...(isDimmed && { color: theme.dimColor, labelVisibility: 'hidden' as const }),
+    // Sigma raises a hovered node a layer; its label must follow, or the backing covers it.
+    ...(isHovered && {
+      color: theme.highlightColor,
+      labelVisibility: 'visible' as const,
+      labelDepth: 'topNodes' as const,
+    }),
+    // The label and its backing, so that selection is not color alone.
+    ...(isHighlighted && {
+      color: theme.selectionColor,
+      labelVisibility: 'visible' as const,
+      backdropVisibility: 'visible' as const,
+      depth: 'topNodes' as const,
+      labelDepth: 'topNodes' as const,
+    }),
+  }
+}
+
+/** Edges are never selected. */
+export function edgeLook(style: Style | undefined, { isHovered, isDimmed }: ItemState, theme: Theme): Style {
+  return {
+    ...defined(style),
+    ...(isDimmed && { color: theme.dimColor }),
+    ...(isHovered && { color: theme.highlightColor }),
+  }
+}
