@@ -2,13 +2,15 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { mount, toGraph } from 'wispgraph'
 import { layoutHierarchical } from 'wispgraph/hierarchical'
 
+// The Node test's fixture: a → b, then b → c and b → d.
 const fixture = () =>
   toGraph({
     version: 1,
-    nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }],
     edges: [
       { id: 'ab', source: 'a', target: 'b' },
       { id: 'bc', source: 'b', target: 'c' },
+      { id: 'bd', source: 'b', target: 'd' },
     ],
   })
 

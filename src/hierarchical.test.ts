@@ -28,7 +28,7 @@ test('places nodes in layers following edge direction, downward on screen', asyn
   expect(at(graph, 'c').x).not.toBe(at(graph, 'd').x)
 })
 
-const down = (graph: ReturnType<typeof fixture>) => at(graph, 'a').y - at(graph, 'b').y
+const layerGap = (graph: ReturnType<typeof fixture>) => at(graph, 'a').y - at(graph, 'b').y
 
 test('`direction` turns the layers', async () => {
   const later = async (direction: 'up' | 'left' | 'right') => {
@@ -46,7 +46,7 @@ test('`nodeSize`, `layerSpacing` and `nodeSpacing` set the distances', async () 
   const graph = fixture()
   await layoutHierarchical(graph, { nodeSize: 4, layerSpacing: 100, nodeSpacing: 30 })
 
-  expect(down(graph)).toBe(104)
+  expect(layerGap(graph)).toBe(104)
   expect(Math.abs(at(graph, 'c').x - at(graph, 'd').x)).toBe(34)
 })
 
@@ -64,7 +64,7 @@ test('`advanced` passes engine options through', async () => {
   const graph = fixture()
   await layoutHierarchical(graph, { advanced: { 'elk.direction': 'UP' } })
 
-  expect(down(graph)).toBeLessThan(0)
+  expect(layerGap(graph)).toBeLessThan(0)
 })
 
 test('undirected and parallel edges are laid out source → target', async () => {
