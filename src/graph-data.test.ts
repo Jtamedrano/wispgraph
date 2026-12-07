@@ -70,3 +70,19 @@ test('fromGraph rejects undirected edges', () => {
 
   expect(() => fromGraph(graph)).toThrow(/undirected/)
 })
+
+test('nested metadata is not shared between GraphData and the graph', () => {
+  const data: GraphData = { version: 1, nodes: [{ id: 'a', metadata: { tags: ['x'] } }], edges: [] }
+  const graph = toGraph(data)
+  const out = fromGraph(graph)
+  graph.getNodeAttribute('a', 'tags').push('y')
+
+  expect(data.nodes[0].metadata).toEqual({ tags: ['x'] })
+  expect(out.nodes[0].metadata).toEqual({ tags: ['x'] })
+})
+
+test('empty metadata comes back as no metadata', () => {
+  const data: GraphData = { version: 1, nodes: [{ id: 'a', metadata: {} }], edges: [] }
+
+  expect(fromGraph(toGraph(data)).nodes).toEqual([{ id: 'a' }])
+})

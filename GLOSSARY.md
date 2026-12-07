@@ -4,6 +4,18 @@ A library for exploring relationship graphs in the browser as node-link views.
 
 ## Language
 
+**GraphData**:
+The versioned JSON form of one graph: nodes, and directed edges that each have an id. Fields it does not define are rejected.
+_Avoid_: Schema, document, payload
+
+**Kind**:
+An optional string naming what type of thing a node or edge is.
+_Avoid_: Type, category
+
+**Metadata**:
+The app's own values on a node or edge. Each key becomes a graph attribute, so `kind` is not allowed as a key. Empty metadata is the same as none.
+_Avoid_: Props, data
+
 **View**:
 A mounted, interactive rendering of one graph in a page element.
 _Avoid_: Canvas, renderer, widget

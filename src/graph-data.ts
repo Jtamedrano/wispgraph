@@ -25,14 +25,16 @@ export interface GraphData {
 /**
  * `metadata` keys and `kind` become flat graph attributes.
  * Throws on invalid input, so parsed JSON can be passed straight in.
+ * Metadata is deep-copied. Empty metadata is the same as none.
  */
 export function toGraph(data: GraphData): MultiDirectedGraph {
   validate(data)
   const graph = new MultiDirectedGraph()
-  for (const { id, kind, metadata } of data.nodes) {
+  const { nodes, edges } = structuredClone(data)
+  for (const { id, kind, metadata } of nodes) {
     graph.addNode(id, toAttributes(kind, metadata))
   }
-  for (const { id, source, target, kind, metadata } of data.edges) {
+  for (const { id, source, target, kind, metadata } of edges) {
     graph.addEdgeWithKey(id, source, target, toAttributes(kind, metadata))
   }
   return graph
@@ -47,7 +49,7 @@ export function fromGraph(graph: MultiDirectedGraph): GraphData {
     edges: graph.mapEdges((id, attrs, source, target) => ({ id, source, target, ...fromAttributes(attrs) })),
   }
   validate(data)
-  return data
+  return structuredClone(data)
 }
 
 // Duplicate ids and edges to missing nodes are left to graphology, which throws on both.
