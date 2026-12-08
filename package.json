@@ -1,7 +1,6 @@
 {
   "name": "wispgraph",
-  "version": "0.0.0",
-  "private": true,
+  "version": "1.0.0",
   "description": "Explore relationship graphs in the browser as node-link views.",
   "license": "MIT",
   "author": "Jesse Medrano",
