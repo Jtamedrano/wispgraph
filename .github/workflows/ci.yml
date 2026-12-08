@@ -23,3 +23,25 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npx vitest run --project browser
       - run: npm run build:example
+
+  # Whether the packed package works in an app that installs it.
+  pack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm pack
+      # So the fixture gets only what the tarball declares, with nothing resolved from here.
+      - run: rm -rf node_modules
+      - run: npm install --no-save ../../wispgraph-*.tgz
+        working-directory: test/pack-fixture
+      - run: npx playwright install --with-deps chromium
+        working-directory: test/pack-fixture
+      - run: npm run build
+        working-directory: test/pack-fixture
+      - run: npm test
+        working-directory: test/pack-fixture
