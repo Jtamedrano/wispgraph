@@ -1,7 +1,7 @@
 import { MultiGraph } from 'graphology'
 import { expect, test } from 'vitest'
-import { toGraph } from 'wispgraph'
-import { layoutHierarchical } from 'wispgraph/hierarchical'
+import { toGraph } from './index.js'
+import { layoutHierarchical } from './hierarchical.js'
 
 // a → b, then b → c and b → d.
 const fixture = () =>

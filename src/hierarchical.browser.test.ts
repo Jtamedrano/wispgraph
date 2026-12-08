@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { mount, toGraph } from 'wispgraph'
-import { layoutHierarchical } from 'wispgraph/hierarchical'
+import { mount, toGraph } from './index.js'
+import { layoutHierarchical } from './hierarchical.js'
 
 // The Node test's fixture: a → b, then b → c and b → d.
 const fixture = () =>
