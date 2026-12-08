@@ -78,7 +78,8 @@ async function runElk(input: ElkNode, signal?: AbortSignal): Promise<ElkNode> {
       }
       const elk = new Elk({
         workerFactory: () => {
-          worker = new Worker(new URL('elkjs/lib/elk-worker.min.js', import.meta.url))
+          // Relative: a consumer's dev server may move this file, and rewrites only relative URLs to match.
+          worker = new Worker(new URL('./elk-worker.js', import.meta.url), { type: 'module' })
           // A worker that fails to load never answers.
           worker.onerror = () => reject(new Error('The layout worker failed'))
           return worker

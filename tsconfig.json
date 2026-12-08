@@ -4,7 +4,12 @@
     "module": "nodenext",
     "strict": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    // The example imports wispgraph by name, and `exports` points at the built `dist/`.
+    "paths": {
+      "wispgraph": ["./src/index.ts"],
+      "wispgraph/hierarchical": ["./src/hierarchical.ts"]
+    }
   },
   "include": ["src", "example/main.ts", "example/*.test.ts"]
 }
