@@ -10,32 +10,35 @@ A TypeScript library for exploring relationship graphs in the browser as node-li
 
 ## Quick start
 
-wispgraph isn't published to npm. Install the tarball of a GitHub release:
+Install wispgraph via npm:
 
 ```sh
-npm install https://github.com/Jtamedrano/wispgraph/releases/download/v1.0.0/wispgraph-1.0.0.tgz
+npm install wispgraph
 ```
 
 Give the view an element with a width and a height, such as `<div id="graph" style="height: 400px"></div>`, then:
 
 ```ts
-import { layoutOrganic, mount, toGraph } from 'wispgraph'
+import { layoutOrganic, mount, toGraph } from "wispgraph";
 
 const graph = toGraph({
   version: 1,
   nodes: [
-    { id: 'web', kind: 'service', metadata: { label: 'Web app' } },
-    { id: 'db', kind: 'database', metadata: { label: 'Database' } },
+    { id: "web", kind: "service", metadata: { label: "Web app" } },
+    { id: "db", kind: "database", metadata: { label: "Database" } },
   ],
-  edges: [{ id: 'web-db', source: 'web', target: 'db' }],
-})
+  edges: [{ id: "web-db", source: "web", target: "db" }],
+});
 
-const view = await mount(document.getElementById('graph')!, graph, {
-  nodeStyle: ({ kind }) => ({ color: kind === 'database' ? '#4d7c0f' : '#0f766e', size: 8 }),
-})
-view.on('nodeClick', ({ id }) => view.focusNeighborhood(id))
+const view = await mount(document.getElementById("graph")!, graph, {
+  nodeStyle: ({ kind }) => ({
+    color: kind === "database" ? "#4d7c0f" : "#0f766e",
+    size: 8,
+  }),
+});
+view.on("nodeClick", ({ id }) => view.focusNeighborhood(id));
 
-await layoutOrganic(graph)
+await layoutOrganic(graph);
 ```
 
 ### Hierarchical layout
@@ -43,9 +46,9 @@ await layoutOrganic(graph)
 To place nodes in layers following edge direction, instead of `layoutOrganic`:
 
 ```ts
-import { layoutHierarchical } from 'wispgraph/hierarchical'
+import { layoutHierarchical } from "wispgraph/hierarchical";
 
-await layoutHierarchical(graph, { direction: 'right' })
+await layoutHierarchical(graph, { direction: "right" });
 ```
 
 **License note:** wispgraph is [MIT](LICENSE), but importing `wispgraph/hierarchical` ships [elkjs](https://github.com/kieler/elkjs) (EPL-2.0) in your app bundle. Your app must keep elkjs's notice and link its source. See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) for the details. An app that doesn't import this subpath doesn't ship elkjs.
@@ -104,10 +107,10 @@ The API is small: convert to and from JSON, lay out, mount a view, and query the
   ```ts
   await layoutHierarchical(graph, {
     advanced: {
-      'elk.separateConnectedComponents': 'false',
-      'elk.layered.layering.strategy': 'LONGEST_PATH_SOURCE',
+      "elk.separateConnectedComponents": "false",
+      "elk.layered.layering.strategy": "LONGEST_PATH_SOURCE",
     },
-  })
+  });
   ```
 
 - In a browser, organic layout runs for a fixed time (2 seconds by default), not until it has settled.
