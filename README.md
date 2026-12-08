@@ -68,30 +68,31 @@ The terms used here are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
 ### Sigma.js and graphology
 
-_To be written by Jesse._
+wispgraph is a small API over these two, not a new rendering engine: graphology holds the graph and Sigma.js draws it. Both are MIT, like wispgraph.
 
-<!-- Facts to draw on: wispgraph is a small API over these two, not a new rendering engine. Both are MIT. -->
+The graph you pass around is a plain graphology graph, not a wispgraph class. Layouts write positions onto it, the view redraws as it changes, and an app can use graphology's own methods on it. Sigma.js stays behind the view, whose events, selection, and filtering are wispgraph's own. The cost is that wispgraph takes on a simple drawing model: nodes are circles, edges are straight lines, and there are no nested boxes.
 
 ### ForceAtlas2 and elkjs
 
-_To be written by Jesse._
+ForceAtlas2, from the graphology project, gives organic layout. In a browser it runs in a Web Worker for a set time, so the view shows the nodes settling. A time budget is simple and always ends, but does not promise that the layout has settled.
 
-<!-- Facts to draw on: docs/adr/0001-mit-license-elkjs-isolated.md (EPL accepted over a homegrown hierarchical layout; dagre ruled out).
-     Hierarchical node sizes and edge routes: https://github.com/Jtamedrano/wispgraph/issues/26 -->
+elkjs gives hierarchical layout, and is the one dependency here that isn't MIT. Writing a layered layout instead would have roughly doubled the work of v1, and dagre was ruled out, so the license is contained: elkjs is imported only from `wispgraph/hierarchical`, and wispgraph neither bundles nor modifies it. The subpath exposes no elkjs types, so another engine could replace it, though settings passed through `advanced` would not carry over ([ADR 0001](docs/adr/0001-mit-license-elkjs-isolated.md)). Only node positions are taken from it: every node goes in as a box of the same size, and its edge routes are dropped.
 
 ### Performance
 
-_To be written by Jesse._
+There is one target: a median frame of 33 ms or less while panning and zooming 10,000 nodes. Layout times are measured and published, but have no target.
 
-<!-- Facts to draw on: docs/performance.md (target of 33 ms median frame at 10,000 nodes; the zoom miss at about 100 ms, its cause,
-     and the fix that sets two private Sigma fields, guarded by a test). -->
+Zooming first missed it, at 92 to 100 ms a frame, because Sigma restyled every node and edge each time a pan or zoom started or ended. Telling Sigma that an item's style depends only on its own state brought the median to 8.3 ms. Sigma has no option for this, so `mount` sets two of its private fields. That is fragile, so a test fails if a Sigma upgrade breaks it. It also asks something of apps: a style rule should style only from the attributes it is given. The [performance note](docs/performance.md) has every figure.
 
 ### Public API
 
-_To be written by Jesse._
+The API is small: convert to and from JSON, lay out, mount a view, and query the graph.
 
-<!-- Facts to draw on: wispgraph-named events, a node-only selection the view owns, one dim-or-hide filter
-     (https://github.com/Jtamedrano/wispgraph/issues/16); both layouts are a Promise with an AbortSignal and an `advanced` escape hatch. -->
+- **Events have wispgraph's names** (`nodeClick`, `selectionChange`, `cameraChange`, and so on), so an app doesn't depend on Sigma's.
+- **The view owns the selection**, and only nodes can be selected.
+- **There is one filter at a time**, which dims or hides. Combining conditions is the predicate's job.
+- **A click never starts a focus.** An app connects `nodeClick` to `focusNeighborhood` if it wants that.
+- **Both layouts work the same way:** each returns a Promise, takes an `AbortSignal`, and has an `advanced` option for engine settings that are not part of wispgraph's API.
 
 ## Limitations
 
