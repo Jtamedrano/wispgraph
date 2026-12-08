@@ -6,11 +6,22 @@
   "license": "MIT",
   "author": "Jesse Medrano",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "exports": {
-    ".": "./src/index.ts",
-    "./hierarchical": "./src/hierarchical.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./hierarchical": {
+      "types": "./dist/hierarchical.d.ts",
+      "import": "./dist/hierarchical.js"
+    }
   },
   "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "typecheck": "tsc",
     "test": "vitest run",
     "example": "vite example",
