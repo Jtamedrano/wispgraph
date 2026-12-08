@@ -9,7 +9,7 @@ export async function start(container: HTMLElement) {
     edges: [{ id: 'ab', source: 'a', target: 'b' }],
   })
   const view = await mount(container, graph)
-  await layoutOrganic(graph, { duration: 200 })
+  await layoutOrganic(graph)
   await layoutHierarchical(graph)
   return { graph, view }
 }
