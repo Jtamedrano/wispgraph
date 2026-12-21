@@ -18,26 +18,31 @@ const query = $<HTMLInputElement>('query')
 const names = $('names')
 const noMatch = $('no-match')
 
-// None of these colors is a theme color, so hover and selection stand out.
-const kindColors: Record<string, string> = {
-  service: '#0f766e',
-  library: '#7e22ce',
-  database: '#4d7c0f',
-  job: '#be185d',
-  calls: '#9ca3af',
-  reads: '#d6a56c',
+// Each node kind, or group, has its own color and size. None of the colors is a theme color, so hover and selection
+// stand out.
+const nodeConfigs: Record<string, { color: string; size: number }> = {
+  service: { color: '#0f766e', size: 6 },
+  library: { color: '#7e22ce', size: 5 },
+  database: { color: '#4d7c0f', size: 7 },
+  job: { color: '#be185d', size: 4 },
   // The sigma.js graph's folders.
-  core: '#0f766e',
-  rendering: '#7e22ce',
-  utils: '#4d7c0f',
-  primitives: '#be185d',
-  types: '#a16207',
-  root: '#111827',
+  root: { color: '#111827', size: 7 },
+  core: { color: '#0f766e', size: 6 },
+  rendering: { color: '#7e22ce', size: 4 },
+  utils: { color: '#4d7c0f', size: 5 },
+  primitives: { color: '#be185d', size: 5 },
+  types: { color: '#a16207', size: 4 },
 }
+const edgeColors: Record<string, string> = { calls: '#9ca3af', reads: '#d6a56c' }
 const styles: Record<string, { node?: StyleRule; edge?: StyleRule }> = {
   kind: {
-    node: ({ kind }) => ({ color: kindColors[kind], size: 4 }),
-    edge: ({ kind }) => ({ color: kindColors[kind] }),
+    node: ({ kind }) => nodeConfigs[kind] ?? {},
+    edge: ({ kind }) => ({ color: edgeColors[kind] }),
+  },
+  // Edges differ by dash alone, which color-blind users can read. The sigma.js graph has no edge kinds, so draws none.
+  dash: {
+    node: ({ kind }) => nodeConfigs[kind] ?? {},
+    edge: ({ kind }) => ({ color: '#6b7280', size: 1.5, dash: kind === 'reads' }),
   },
   weight: {
     node: ({ weight }) => ({ color: '#475569', size: weight && 1 + weight * 0.7 }), // the sigma.js graph has no weights

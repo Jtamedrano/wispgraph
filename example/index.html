@@ -9,6 +9,7 @@
       header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #e5e7eb; }
       h1 { margin: 0; font-size: 16px; }
       #view { flex: 1; min-height: 0; position: relative; }
+      footer svg { vertical-align: middle; margin: 0 4px 0 12px; }
       footer { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 6px 12px; border-top: 1px solid #e5e7eb; font-size: 12px; }
     </style>
   </head>
@@ -31,7 +32,8 @@
       </label>
       <label>Style
         <select id="style" autocomplete="off">
-          <option value="kind">Color by kind</option>
+          <option value="kind">Color and size by kind</option>
+          <option value="dash">Dash by kind</option>
           <option value="weight">Size by weight</option>
           <option value="plain">Plain</option>
         </select>
@@ -46,6 +48,12 @@
     </header>
     <main id="view"></main>
     <footer>
+      <span id="dash-legend" role="img" aria-label="Edge dash samples: solid, dashed with the default 6 pixel dash and 4 pixel gap, and dotted with a 2 pixel dash and 6 pixel gap">
+        Edge dashes:
+        <svg width="40" height="10" aria-hidden="true"><line x1="0" y1="5" x2="40" y2="5" stroke="#6b7280" stroke-width="2" /></svg> solid
+        <svg width="40" height="10" aria-hidden="true"><line x1="0" y1="5" x2="40" y2="5" stroke="#6b7280" stroke-width="2" stroke-dasharray="6 4" /></svg> <code>dash: true</code>
+        <svg width="40" height="10" aria-hidden="true"><line x1="0" y1="5" x2="40" y2="5" stroke="#6b7280" stroke-width="2" stroke-dasharray="2 6" /></svg> <code>dash: [2, 6]</code>
+      </span>
       <span>The sigma.js modules dataset is the module graph of <a href="https://github.com/jacomyal/sigma.js">sigma.js</a> (MIT), see its <a href="https://github.com/Jtamedrano/wispgraph/blob/main/example/data/SOURCE.md">source</a>.</span>
       <a href="https://github.com/Jtamedrano/wispgraph/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a>
       <a href="./licenses.txt">Bundled licenses</a>
