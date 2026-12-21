@@ -1,5 +1,5 @@
 import elkApi from 'elkjs/lib/elk-api.js'
-import type { ElkNode } from 'elkjs/lib/elk-api.js'
+import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js'
 import type { AbstractGraph } from 'graphology-types'
 import { abortError, throwIfAborted } from './abort.js'
 
@@ -26,8 +26,11 @@ export interface HierarchicalLayoutOptions {
 }
 
 /**
- * Writes `x`/`y` onto the nodes of `graph`, in layers following edge direction, over any they have.
- * Runs in a Web Worker where there is one. Nodes added during the run get no position.
+ * Writes `x`/`y` onto the nodes of `graph`, in layers following edge direction, over any they have, and a `route` onto
+ * its edges: the points `[x, y]` of an orthogonal path from source to target that keeps clear of the nodes between,
+ * in the coordinates of the nodes. A view draws an edge with a `route` along it. An edge that has none, such as a
+ * self-loop, loses any it had.
+ * Runs in a Web Worker where there is one. Nodes and edges added during the run get no position or route.
  */
 export async function layoutHierarchical(graph: AbstractGraph, options: HierarchicalLayoutOptions = {}): Promise<void> {
   const { direction = 'down', layerSpacing = 50, nodeSpacing = 20, nodeSize = 10, advanced, signal } = options
@@ -39,7 +42,8 @@ export async function layoutHierarchical(graph: AbstractGraph, options: Hierarch
     return typeof value === 'number' && value > 0 && Number.isFinite(value) ? value : nodeSize
   }
   const sizes = new Map(graph.nodes().map((node) => [node, { width: dimension(node, 'width'), height: dimension(node, 'height') }]))
-  const { children = [] } = await runElk(
+  const edgeIds = new Map(graph.edges().map((edge, i) => [`e${i}`, edge]))
+  const { children = [], edges: routed = [] } = await runElk(
     {
       id: 'root',
       layoutOptions: {
@@ -59,6 +63,13 @@ export async function layoutHierarchical(graph: AbstractGraph, options: Hierarch
     signal,
   )
   const placed = new Map(children.map((child) => [child.id, child]))
+  // elkjs gives the same corner-origin, `y`-down coordinates for routes as for boxes.
+  const flip = ({ x, y }: { x: number; y: number }): [number, number] => [x, -y]
+  const routes = new Map<string, [number, number][]>()
+  for (const { id, sections } of routed as ElkExtendedEdge[]) {
+    const section = sections?.[0]
+    if (section) routes.set(edgeIds.get(id)!, [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map(flip))
+  }
   graph.updateEachNodeAttributes((node, attributes) => {
     const box = placed.get(ids.get(node)!)
     if (box) {
@@ -67,6 +78,13 @@ export async function layoutHierarchical(graph: AbstractGraph, options: Hierarch
       attributes.x = box.x! + width / 2
       attributes.y = -(box.y! + height / 2)
     }
+    return attributes
+  })
+  graph.updateEachEdgeAttributes((edge, attributes) => {
+    const route = routes.get(edge)
+    // A loop has no line to follow from one node to another.
+    if (route && graph.source(edge) !== graph.target(edge)) attributes.route = route
+    else delete attributes.route
     return attributes
   })
 }

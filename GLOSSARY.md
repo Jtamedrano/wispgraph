@@ -13,7 +13,7 @@ An optional string naming what sort of thing a node or edge is.
 _Avoid_: Type, category
 
 **Metadata**:
-The app's own JSON values on a node or edge, plus a node's position once it has one. `kind` is reserved. Empty metadata is the same as none.
+The app's own JSON values on a node or edge, plus a node's position once it has one. `kind` is reserved, and so is an edge's `route`, which layouts write and clear. Empty metadata is the same as none.
 _Avoid_: Props, data
 
 **Layout**:
@@ -25,8 +25,12 @@ A layout shaped by the connections: linked nodes pull together and nodes push ea
 _Avoid_: Force layout, force-directed layout
 
 **Hierarchical layout**:
-A layout that places nodes in layers following edge direction. Existing positions are overwritten.
+A layout that places nodes in layers following edge direction, and gives each edge a route. Existing positions are overwritten.
 _Avoid_: Layered layout, tree layout, DAG layout
+
+**Route**:
+The points of an orthogonal path from an edge's source to its target, kept as the edge's `route` by hierarchical layout, so that the edge goes around the nodes in between. A view draws an edge that has one along it.
+_Avoid_: Path, bend points, waypoints
 
 **View**:
 A mounted, interactive rendering of one graph in a page element.

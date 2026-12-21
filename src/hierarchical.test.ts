@@ -130,3 +130,56 @@ test('nodes dropped or added during the run do not break it', async () => {
   expect(Number.isFinite(at(graph, 'c').x)).toBe(true)
   expect(graph.getNodeAttributes('e')).toEqual({})
 })
+
+type Point = [number, number]
+const routeOf = (graph: ReturnType<typeof fixture>, edge: string) => graph.getEdgeAttribute(edge, 'route') as Point[]
+
+test('each edge gets a `route`: points from its source to its target, in the nodes\' coordinates', async () => {
+  const graph = fixture()
+  await layoutHierarchical(graph, { nodeSize: 10 })
+
+  for (const edge of graph.edges()) {
+    const route = routeOf(graph, edge)
+    const source = at(graph, graph.source(edge))
+    const target = at(graph, graph.target(edge))
+    expect(route.length).toBeGreaterThanOrEqual(2)
+    // Down the screen is down in `y`, as for nodes: it leaves the bottom of the source and meets the top of the target.
+    expect(route[0][1]).toBeCloseTo(source.y - 5)
+    expect(route.at(-1)![1]).toBeCloseTo(target.y + 5)
+    expect(Math.abs(route[0][0] - source.x)).toBeLessThanOrEqual(5)
+    expect(Math.abs(route.at(-1)![0] - target.x)).toBeLessThanOrEqual(5)
+  }
+})
+
+test('a route of an edge that skips a layer goes around the node in between', async () => {
+  const graph = toGraph({
+    version: 1,
+    nodes: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+    edges: [
+      { id: 'ab', source: 'a', target: 'b' },
+      { id: 'bc', source: 'b', target: 'c' },
+      { id: 'ac', source: 'a', target: 'c' },
+    ],
+  })
+  await layoutHierarchical(graph, { nodeSize: 10 })
+
+  const b = at(graph, 'b')
+  const route = routeOf(graph, 'ac')
+  expect(route.length).toBeGreaterThan(2)
+  // Routes are orthogonal: every leg is horizontal or vertical. None crosses b's box.
+  for (const [[x1, y1], [x2, y2]] of route.slice(1).map((point, i) => [route[i], point])) {
+    expect(x1 === x2 || y1 === y2).toBe(true)
+    const crosses = Math.max(x1, x2) > b.x - 5 && Math.min(x1, x2) < b.x + 5 && Math.max(y1, y2) > b.y - 5 && Math.min(y1, y2) < b.y + 5
+    expect(crosses).toBe(false)
+  }
+})
+
+test('a run overwrites old routes, and drops that of a self-loop', async () => {
+  const graph = fixture()
+  graph.setEdgeAttribute('ab', 'route', [[1, 1], [2, 2]])
+  graph.addEdgeWithKey('loop', 'c', 'c', { route: [[3, 3], [4, 4]] })
+  await layoutHierarchical(graph)
+
+  expect(routeOf(graph, 'ab')).not.toEqual([[1, 1], [2, 2]])
+  expect(graph.hasEdgeAttribute('loop', 'route')).toBe(false)
+})
