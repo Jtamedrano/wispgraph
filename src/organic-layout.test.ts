@@ -87,3 +87,11 @@ test('settings ForceAtlas2 rejects leave no listener on the graph', async () => 
   expect(graph.listenerCount('nodeAdded')).toBe(0)
   vi.unstubAllGlobals()
 })
+
+test('drops the edge routes of an earlier hierarchical layout, which the moved nodes no longer fit', async () => {
+  const graph = fixture()
+  graph.setEdgeAttribute('ab', 'route', [[0, 0], [1, 1]])
+  await layoutOrganic(graph, { worker: false })
+
+  expect(graph.hasEdgeAttribute('ab', 'route')).toBe(false)
+})

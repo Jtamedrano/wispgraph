@@ -1,6 +1,7 @@
 import type { AbstractGraph } from 'graphology-types'
 import { neighborhood, type NodePredicate } from './graph-queries.js'
 import { prefersReducedMotion } from './reduced-motion.js'
+import { routePath, routeVariables } from './route.js'
 import {
   dashLengths,
   defaultTheme,
@@ -115,7 +116,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const theme = { ...defaultTheme, ...options.theme }
   const templates = { ...builtInTemplates, ...options.nodeTemplates }
   const { Sigma } = await import('sigma')
-  const { layerDashed } = await import('sigma/rendering')
+  const { layerDashed, pathLine } = await import('sigma/rendering')
   const { colorToArray } = await import('sigma/utils')
 
   let filtering: { predicate: NodePredicate; mode: FilterMode } | undefined
@@ -137,6 +138,8 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       // Every label goes in a layer of its own, over all the nodes.
       depthLayers: ['edges', 'topEdges', 'nodes', 'topNodes', 'labels'],
       edges: {
+        // Sigma draws an edge along the first path unless its reducer names another.
+        paths: [pathLine(), routePath],
         variables: { dashSize: { type: 'number', default: SOLID_DASH }, gapSize: { type: 'number', default: 1 } },
         // The one layer draws every edge: a solid edge is one dash longer than any screen, and the pattern starts at
         // the source so its gap is never reached.
@@ -186,8 +189,12 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       const isDimmedEdge = graph.extremities(id).some(isDimmed)
       const { dash, ...look } = edgeLook(edgeStyle?.(attributes), { ...state, isDimmed: isDimmedEdge }, theme)
       const lengths = dashLengths(dash)
+      // An edge with a `route`, as `layoutHierarchical` writes, is drawn along it.
+      const [from, to] = graph.extremities(id).map((node): [number, number] => [graph.getNodeAttribute(node, 'x') ?? 0, graph.getNodeAttribute(node, 'y') ?? 0])
+      const route = routeVariables(attributes.route, from, to)
       return {
         ...look,
+        ...(route && { path: 'route', ...route }),
         ...(lengths && { dashSize: lengths.dash, gapSize: lengths.gap }),
         visibility: visibility(isEdgeHidden(id)),
       }
@@ -428,6 +435,22 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   }
   const changes = [...removals, 'nodeAdded', 'edgeAdded', 'nodeAttributesUpdated', 'eachNodeAttributesUpdated'] as const
   for (const change of changes) graph.on(change, scheduleRedraw)
+  // A route is stored in the graph's coordinates and drawn relative to its edge's two nodes, so it is redrawn as they move.
+  // Sigma redraws an edge for a change to its own attributes, not to its nodes'.
+  // ponytail: finds the routed edges with a scan of all edges, once per burst of changes. Index them if that shows.
+  let routedPending = false
+  const redrawRouted = () => {
+    if (routedPending) return
+    routedPending = true
+    queueMicrotask(() => {
+      routedPending = false
+      if (destroyed) return
+      const edges = graph.filterEdges((_, attributes) => attributes.route !== undefined)
+      if (edges.length) sigma.refresh({ partialGraph: { edges }, skipIndexation: true })
+    })
+  }
+  const moves = ['nodeAttributesUpdated', 'eachNodeAttributesUpdated'] as const
+  for (const move of moves) graph.on(move, redrawRouted)
   sigma.getCamera().on('updated', ({ x, y, ratio, angle }) => {
     // Redraws the nodes only as the labels move a tenth.
     const opacity = labelOpacity(ratio)
@@ -492,6 +515,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       }
       for (const removal of removals) graph.off(removal, forgetGone)
       for (const change of changes) graph.off(change, scheduleRedraw)
+      for (const move of moves) graph.off(move, redrawRouted)
       sigma.kill()
     },
   }

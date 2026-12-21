@@ -62,6 +62,8 @@ import { layoutHierarchical } from "wispgraph/hierarchical";
 await layoutHierarchical(graph, { direction: "right" });
 ```
 
+It also writes a `route` onto each edge: the points `[x, y]`, in the nodes' coordinates, of an orthogonal path from source to target that keeps clear of the nodes between. A view draws an edge that has a `route` along it, bends and all, and every other edge straight. The route stays where it was laid out when a node moves, and only its two ends follow the nodes, so `layoutOrganic` drops all routes. A route of more than 7 points is drawn straight.
+
 **License note:** wispgraph is [MIT](LICENSE), but importing `wispgraph/hierarchical` ships [elkjs](https://github.com/kieler/elkjs) (EPL-2.0) in your app bundle. Your app must keep elkjs's notice and link its source. See [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md) for the details. An app that doesn't import this subpath doesn't ship elkjs.
 
 ## Architecture
@@ -84,13 +86,13 @@ The terms used here are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
 wispgraph is a small API over these two, not a new rendering engine: graphology holds the graph and Sigma.js draws it. Both are MIT, like wispgraph.
 
-The graph you pass around is a plain graphology graph, not a wispgraph class. Layouts write positions onto it, the view redraws as it changes, and an app can use graphology's own methods on it. Sigma.js stays behind the view, whose events, selection, and filtering are wispgraph's own. The cost is that wispgraph takes on a simple drawing model: nodes are circles, edges are straight lines, and there are no nested boxes.
+The graph you pass around is a plain graphology graph, not a wispgraph class. Layouts write positions onto it, the view redraws as it changes, and an app can use graphology's own methods on it. Sigma.js stays behind the view, whose events, selection, and filtering are wispgraph's own. The cost is that wispgraph takes on a simple drawing model: nodes are circles, edges are straight lines (or follow a hierarchical layout's `route`), and there are no nested boxes.
 
 ### ForceAtlas2 and elkjs
 
 ForceAtlas2, from the graphology project, gives organic layout. In a browser it runs in a Web Worker for a set time, so the view shows the nodes settling. A time budget is simple and always ends, but does not promise that the layout has settled.
 
-elkjs gives hierarchical layout, and is the one dependency here that isn't MIT. Writing a layered layout instead would have roughly doubled the work of v1, and dagre was ruled out, so the license is contained: elkjs is imported only from `wispgraph/hierarchical`, and wispgraph neither bundles nor modifies it. The subpath exposes no elkjs types, so another engine could replace it, though settings passed through `advanced` would not carry over ([ADR 0001](docs/adr/0001-mit-license-elkjs-isolated.md)). Only node positions are taken from it: every node goes in as a box (a `nodeSize` square, or its own `width` and `height` attributes), and its edge routes are dropped.
+elkjs gives hierarchical layout, and is the one dependency here that isn't MIT. Writing a layered layout instead would have roughly doubled the work of v1, and dagre was ruled out, so the license is contained: elkjs is imported only from `wispgraph/hierarchical`, and wispgraph neither bundles nor modifies it. The subpath exposes no elkjs types, so another engine could replace it, though settings passed through `advanced` would not carry over ([ADR 0001](docs/adr/0001-mit-license-elkjs-isolated.md)). Node positions and edge routes are taken from it: every node goes in as a box (a `nodeSize` square, or its own `width` and `height` attributes), and each edge's orthogonal route comes back as its `route`.
 
 ### Performance
 
@@ -111,7 +113,7 @@ The API is small: convert to and from JSON, lay out, mount a view, and query the
 ## Limitations
 
 - wispgraph is a node-link graph library, not a diagram or workflow editor. It has no editing, nested nodes, or diagram types such as flowcharts or BPMN.
-- Hierarchical layout draws edges straight, so they may cross nodes.
+- A route is drawn in 8 legs, so one of more than 7 points draws straight and may cross nodes. Dashes along a route are a little uneven at its bends.
 - Hierarchical layout took 14 to 16 seconds on 10,000 nodes and 12,992 edges, against 0.6 seconds on 1,000 nodes ([measurements](docs/performance.md)). The page paused for up to 0.6 seconds during the longer run.
 - With its default options, hierarchical layout [fails on that 10,000-node graph](https://github.com/Jtamedrano/wispgraph/issues/40) in Chromium with a stack overflow. The time above was measured with these two engine options, which may also change how a graph is laid out:
 

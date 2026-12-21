@@ -139,6 +139,85 @@ async function alongEdge(container: HTMLElement, view: View) {
   return alphas
 }
 
+// ab runs level from a (0, 0) to b (10, 0). Its route goes up to y = 4 and across, so that it leaves the straight line.
+const bent: [number, number][] = [[0, 0], [0, 4], [10, 4], [10, 0]]
+
+// Where a point of the graph is on screen, from the level pair a and b: y grows upward in the graph and downward on screen.
+function toScreen(view: View) {
+  const [a, b] = view.getNodes()
+  const scale = (b.x - a.x) / 10
+  return ({ x, y }: { x: number; y: number }) => ({ x: a.x + x * scale, y: a.y - y * scale })
+}
+
+// The most ink in a 5px square around `point`, which forgives a pixel of antialiasing.
+const inkNear = (context: CanvasRenderingContext2D, { x, y }: { x: number; y: number }) =>
+  Math.max(...[-2, 0, 2].flatMap((dx) => [-2, 0, 2].map((dy) => alphaAt(context, { x: x + dx, y: y + dy }))))
+
+test('an edge with a route is drawn along it, bends and all, not straight', async () => {
+  const graph = fixture()
+  graph.setEdgeAttribute('ab', 'route', bent)
+  const { container, view } = await mounted(graph, { edgeStyle: () => ({ size: 3 }) })
+  const screen = toScreen(view)
+  const painted = await snapshot(container)
+
+  // The middle of the leg across the top is inked, and the straight line it replaces is not.
+  expect(inkNear(painted, screen({ x: 5, y: 4 }))).toBeGreaterThan(200)
+  expect(inkNear(painted, screen({ x: 5, y: 0 }))).toBe(0)
+  // So are the corners and the legs up and down.
+  for (const point of [{ x: 0, y: 2 }, { x: 0.5, y: 4 }, { x: 9.5, y: 4 }, { x: 10, y: 2 }]) {
+    expect(inkNear(painted, screen(point))).toBeGreaterThan(200)
+  }
+})
+
+test('a route given or changed after the view is mounted is drawn', async () => {
+  const graph = fixture()
+  const { container, view } = await mounted(graph, { edgeStyle: () => ({ size: 3 }) })
+  const screen = toScreen(view)
+  expect(inkNear(await snapshot(container), screen({ x: 5, y: 0 }))).toBeGreaterThan(200)
+
+  graph.setEdgeAttribute('ab', 'route', bent)
+  const painted = await snapshot(container)
+  expect(inkNear(painted, screen({ x: 5, y: 4 }))).toBeGreaterThan(200)
+  expect(inkNear(painted, screen({ x: 5, y: 0 }))).toBe(0)
+
+  graph.removeEdgeAttribute('ab', 'route')
+  expect(inkNear(await snapshot(container), screen({ x: 5, y: 0 }))).toBeGreaterThan(200)
+})
+
+test('a route stays where it is in the graph when a node of its edge moves, and its end follows the node', async () => {
+  const graph = fixture()
+  graph.setEdgeAttribute('ab', 'route', bent)
+  const { container, view } = await mounted(graph, { edgeStyle: () => ({ size: 3 }) })
+  graph.setNodeAttribute('b', 'x', 20)
+  const painted = await snapshot(container)
+  const [a, b] = view.getNodes()
+  const screen = ({ x, y }: { x: number; y: number }) => ({ x: a.x + (x * (b.x - a.x)) / 20, y: a.y - (y * (b.x - a.x)) / 20 })
+
+  // The route's own bends are where they were, so the leg across the top is still 4 up and ends at 10 across.
+  expect(inkNear(painted, screen({ x: 5, y: 4 }))).toBeGreaterThan(200)
+  expect(inkNear(painted, screen({ x: 5, y: 0 }))).toBe(0)
+  // From the route's end the edge runs on to b, where it now is.
+  expect(inkNear(painted, screen({ x: 15, y: 0 }))).toBeGreaterThan(200)
+})
+
+test('a routed edge takes the dash, color, and filter of any other', async () => {
+  const graph = fixture()
+  graph.setEdgeAttribute('ab', 'route', bent)
+  const { container, view } = await mounted(graph, { edgeStyle: () => ({ size: 3, dash: true }), theme: { dimColor: '#ff00ff' } })
+  view.filter((_, id) => id === 'c') // dims a, b and so their edge
+  expect(view.getEdges()[0]).toMatchObject({ id: 'ab', color: '#ff00ff' })
+  const screen = toScreen(view)
+  const painted = await snapshot(container)
+
+  // Along the leg across the top, from 1 to 9, there are gaps.
+  const alphas = Array.from({ length: 8 * 10 }, (_, i) => {
+    const { x, y } = screen({ x: 1 + i / 10, y: 4 })
+    return Math.max(...[-2, 0, 2].map((dy) => alphaAt(painted, { x, y: y + dy })))
+  })
+  expect(Math.min(...alphas)).toBeLessThan(50)
+  expect(Math.max(...alphas)).toBeGreaterThan(200)
+})
+
 test('a dashed edge has gaps, and a plain edge has none', async () => {
   const solid = await mounted(fixture(), { edgeStyle: () => ({ size: 3 }) })
   solid.view.getNodes() // the graph is drawn once mounted

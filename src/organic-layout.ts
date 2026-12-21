@@ -24,11 +24,16 @@ export interface OrganicLayoutOptions {
 }
 
 /**
- * Writes `x`/`y` onto every node of `graph`. Nodes that already have them start there.
+ * Writes `x`/`y` onto every node of `graph`, and drops the `route` of every edge. Nodes that already have positions start there.
  * If `prefers-reduced-motion: reduce` matches as the run starts, they are written once, at its end.
  */
 export async function layoutOrganic(graph: AbstractGraph, options: OrganicLayoutOptions = {}): Promise<void> {
   throwIfAborted(options.signal)
+  // A route follows the nodes as laid out by `layoutHierarchical`, so it is wrong once they move.
+  graph.updateEachEdgeAttributes((_, attributes) => {
+    delete attributes.route
+    return attributes
+  })
   if (!prefersReducedMotion()) return layoutInPlace(graph, options)
 
   // Laid out on a copy, so that a view of `graph` does not show the nodes moving.
