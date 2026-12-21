@@ -90,7 +90,7 @@ The graph you pass around is a plain graphology graph, not a wispgraph class. La
 
 ForceAtlas2, from the graphology project, gives organic layout. In a browser it runs in a Web Worker for a set time, so the view shows the nodes settling. A time budget is simple and always ends, but does not promise that the layout has settled.
 
-elkjs gives hierarchical layout, and is the one dependency here that isn't MIT. Writing a layered layout instead would have roughly doubled the work of v1, and dagre was ruled out, so the license is contained: elkjs is imported only from `wispgraph/hierarchical`, and wispgraph neither bundles nor modifies it. The subpath exposes no elkjs types, so another engine could replace it, though settings passed through `advanced` would not carry over ([ADR 0001](docs/adr/0001-mit-license-elkjs-isolated.md)). Only node positions are taken from it: every node goes in as a box of the same size, and its edge routes are dropped.
+elkjs gives hierarchical layout, and is the one dependency here that isn't MIT. Writing a layered layout instead would have roughly doubled the work of v1, and dagre was ruled out, so the license is contained: elkjs is imported only from `wispgraph/hierarchical`, and wispgraph neither bundles nor modifies it. The subpath exposes no elkjs types, so another engine could replace it, though settings passed through `advanced` would not carry over ([ADR 0001](docs/adr/0001-mit-license-elkjs-isolated.md)). Only node positions are taken from it: every node goes in as a box (a `nodeSize` square, or its own `width` and `height` attributes), and its edge routes are dropped.
 
 ### Performance
 

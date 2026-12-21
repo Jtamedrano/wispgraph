@@ -50,6 +50,29 @@ test('`nodeSize`, `layerSpacing` and `nodeSpacing` set the distances', async () 
   expect(Math.abs(at(graph, 'c').x - at(graph, 'd').x)).toBe(34)
 })
 
+test('a node\'s own `width` and `height` set the room it takes, `nodeSize` stands in for either one missing', async () => {
+  const graph = fixture()
+  graph.mergeNodeAttributes('c', { width: 100 })
+  graph.mergeNodeAttributes('d', { width: 60, height: 10 })
+  graph.mergeNodeAttributes('b', { height: 40 })
+  await layoutHierarchical(graph, { nodeSize: 10, layerSpacing: 50, nodeSpacing: 20 })
+
+  // Centers sit half of each width plus the spacing apart.
+  expect(Math.abs(at(graph, 'c').x - at(graph, 'd').x)).toBe(100 / 2 + 60 / 2 + 20)
+  // a is 10 tall (nodeSize), b is 40.
+  expect(layerGap(graph)).toBe(10 / 2 + 40 / 2 + 50)
+})
+
+test('a `width` or `height` that is not a positive number is ignored', async () => {
+  const plain = fixture()
+  const graph = fixture()
+  graph.updateEachNodeAttributes((_, attributes) => ({ ...attributes, width: -5, height: '40' }))
+  await layoutHierarchical(plain)
+  await layoutHierarchical(graph)
+
+  expect(graph.mapNodes((_, { x, y }) => [x, y])).toEqual(plain.mapNodes((_, { x, y }) => [x, y]))
+})
+
 test('`size` attributes are ignored and old positions overwritten', async () => {
   const plain = fixture()
   const graph = fixture()

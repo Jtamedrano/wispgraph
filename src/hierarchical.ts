@@ -14,8 +14,9 @@ export interface HierarchicalLayoutOptions {
   /** Gap between neighbors in a layer. Default 20. */
   nodeSpacing?: number
   /**
-   * Side of the square each node takes up. Default 10.
-   * It only spaces nodes apart: a view draws them at the size its style rules give.
+   * Side of the square a node takes up when it has no `width` or `height` attribute of its own. Default 10.
+   * A node's positive numeric `width` and `height` attributes replace it, each on its own axis.
+   * They only space nodes apart: a view draws them at the size its style rules give.
    */
   nodeSize?: number
   /** Layout options of the engine underneath (elkjs), passed through unchecked. They may change with the engine. */
@@ -33,6 +34,11 @@ export async function layoutHierarchical(graph: AbstractGraph, options: Hierarch
   throwIfAborted(signal)
   // elkjs gets ids of ours, so no node id can collide with the root's.
   const ids = new Map(graph.nodes().map((node, i) => [node, `n${i}`]))
+  const dimension = (node: string, name: 'width' | 'height') => {
+    const value: unknown = graph.getNodeAttribute(node, name)
+    return typeof value === 'number' && value > 0 && Number.isFinite(value) ? value : nodeSize
+  }
+  const sizes = new Map(graph.nodes().map((node) => [node, { width: dimension(node, 'width'), height: dimension(node, 'height') }]))
   const { children = [] } = await runElk(
     {
       id: 'root',
@@ -43,7 +49,7 @@ export async function layoutHierarchical(graph: AbstractGraph, options: Hierarch
         'elk.spacing.nodeNode': String(nodeSpacing),
         ...(advanced as Record<string, string>),
       },
-      children: [...ids.values()].map((id) => ({ id, width: nodeSize, height: nodeSize })),
+      children: [...ids].map(([node, id]) => ({ id, ...sizes.get(node)! })),
       edges: graph.edges().map((edge, i) => ({
         id: `e${i}`,
         sources: [ids.get(graph.source(edge))!],
@@ -57,8 +63,9 @@ export async function layoutHierarchical(graph: AbstractGraph, options: Hierarch
     const box = placed.get(ids.get(node)!)
     if (box) {
       // elkjs gives top left corners with `y` growing downward; a view draws `y` upward.
-      attributes.x = box.x! + nodeSize / 2
-      attributes.y = -(box.y! + nodeSize / 2)
+      const { width, height } = sizes.get(node)!
+      attributes.x = box.x! + width / 2
+      attributes.y = -(box.y! + height / 2)
     }
     return attributes
   })
