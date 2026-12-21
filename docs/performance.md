@@ -17,7 +17,7 @@ Every figure is the range over three runs. All are in milliseconds.
 | 10,000 nodes, 12,992 edges | organic | 8.3 | 9.1–9.2 | 9.4 | 8.3 | 9.1 | 9.4 |
 | 10,000 nodes, 12,992 edges | hierarchical | 8.3 | 9.1–9.2 | 25–58 | 8.3 | 9.0–9.3 | 9.4–9.5 |
 
-Labels fade in with zoom between camera ratios of 1.5 and 0.5, in tenths, and each tenth restyles every node. That is about 100 ms at 10,000 nodes, so on that preset (one run, on the dev server) the zoom median stayed 8.4 ms but the 95th percentile rose to 108.8 ms, as the wheel turned through those ratios. The table above predates the fade.
+Labels fade in with zoom between camera ratios of 1 and 0.4, in tenths, and each tenth restyles every node. That is about 100 ms at 10,000 nodes, so on that preset (one run, on the dev server) the zoom median stayed 8.4 ms but the 95th percentile rose to 108.8 ms, as the wheel turned through those ratios (measured with the fade at 1.5 to 0.5). The table above predates the fade.
 
 ## Layout
 

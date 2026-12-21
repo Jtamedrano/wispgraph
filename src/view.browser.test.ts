@@ -197,8 +197,8 @@ test('zooming, panning and selecting do not restyle the rest of the graph', asyn
   let ratio = 1
   view.on('cameraChange', (camera) => (ratio = camera.ratio))
   container.focus()
-  // Labels fade in between ratios of 1.5 and 0.5, and the nodes are restyled as they do. Out here they are not.
-  await userEvent.keyboard('--')
+  // Labels fade in between ratios of 1 and 0.4, and the nodes are restyled as they do. Out here they are not.
+  await userEvent.keyboard('-')
   await redrawn()
   styled = 0
 
@@ -479,10 +479,15 @@ test('a node is a dot with its label below by default, and a box around its labe
 })
 
 test('an app can draw nodes its own way with nodeTemplates', async () => {
-  const { container, view } = await mounted(labeled(), {
+  const graph = labeled()
+  const { container, view } = await mounted(graph, {
     nodeStyle: () => ({ size: 10, color: '#000000' }),
     nodeTemplates: { default: () => ({ labelPosition: 'right' }) },
   })
+  container.focus()
+  await userEvent.keyboard('++') // labels are hidden at the starting zoom
+  await redrawn()
+  graph.setNodeAttribute('a', 'size', 3) // asks for a fresh frame
   expect(await inkedRight(container, view.getNodes()[0], 12, 60)).toBeGreaterThan(0)
 })
 
@@ -518,11 +523,10 @@ test('labels fade in with zoom instead of appearing at once', async () => {
     }
     return inked
   }
-  await userEvent.keyboard('-') // ratio 1.5
-  const far = await ink()
-  await userEvent.keyboard('++') // 0.67
+  const far = await ink() // ratio 1
+  await userEvent.keyboard('++') // 0.44
   const middle = await ink()
-  await userEvent.keyboard('++') // 0.3
+  await userEvent.keyboard('++') // 0.2
   const near = await ink()
   expect(far).toBe(0)
   expect(middle).toBeGreaterThan(0)

@@ -125,11 +125,11 @@ test('hovering a node does not back it with a box, unless its template does', ()
   expect(templateLook(nodeTemplates, undefined, { color: 'c' })).toMatchObject({ backdropVisibility: 'hidden' })
 })
 
-test('labels fade in as the camera zooms in: none at 1.5 and beyond, all at 0.5 and below, in tenths', () => {
+test('labels fade in as the camera zooms in: none at the starting zoom, all at 0.4 and below, in tenths', () => {
   expect(labelOpacity(2)).toBe(0)
-  expect(labelOpacity(1.5)).toBe(0)
-  expect(labelOpacity(1)).toBe(0.5)
-  expect(labelOpacity(0.5)).toBe(1)
+  expect(labelOpacity(1)).toBe(0)
+  expect(labelOpacity(0.7)).toBe(0.5)
+  expect(labelOpacity(0.4)).toBe(1)
   expect(labelOpacity(0.1)).toBe(1)
-  expect(labelOpacity(1.04)).toBe(0.5) // a step of a tenth, so that the view redraws ten times at most
+  expect(labelOpacity(0.69)).toBe(0.5) // a step of a tenth, so that the view redraws ten times at most
 })
