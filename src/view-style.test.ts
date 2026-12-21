@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { defaultTheme, edgeLook, nodeLook } from './view-style.js'
+import { dashLengths, defaultTheme, edgeLook, nodeLook } from './view-style.js'
 
 const theme = { dimColor: 'dim', highlightColor: 'hover', selectionColor: 'selected' }
 const none = { isHovered: false, isHighlighted: false, isDimmed: false }
@@ -63,5 +63,28 @@ test('the default selection and highlight colors have 3:1 contrast on the defaul
   expect(contrast('#000000', '#ffffff')).toBeCloseTo(21)
   for (const color of [defaultTheme.selectionColor, defaultTheme.highlightColor]) {
     expect(contrast(color, '#ffffff')).toBeGreaterThanOrEqual(3)
+  }
+})
+
+test('an edge keeps its dash when hovered or dimmed', () => {
+  const dashed = { color: 'rule', dash: true }
+  expect(edgeLook(dashed, { ...none, isHovered: true }, theme)).toEqual({ color: 'hover', dash: true })
+  expect(edgeLook(dashed, { ...none, isDimmed: true }, theme)).toEqual({ color: 'dim', dash: true })
+})
+
+test('dash is true for the default pattern, or a dash and gap length in pixels', () => {
+  expect(dashLengths(true)).toEqual({ dash: 6, gap: 4 })
+  expect(dashLengths([2, 8])).toEqual({ dash: 2, gap: 8 })
+})
+
+test('an edge with no dash, or false, is solid', () => {
+  expect(dashLengths(undefined)).toBeUndefined()
+  expect(dashLengths(false)).toBeUndefined()
+})
+
+// The shader reads a length of 0 as "use the default", so a pattern with no dash or no gap would draw wrongly.
+test('a pattern with no dash or no gap is solid', () => {
+  for (const pattern of [[0, 4], [6, 0], [-1, 4], [6, NaN]] as [number, number][]) {
+    expect(dashLengths(pattern)).toBeUndefined()
   }
 })

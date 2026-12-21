@@ -130,6 +130,51 @@ test('light edge weights are still drawn at different widths', async () => {
   expect(await inkAcrossEdge(1.6)).toBeGreaterThan(thin * 1.5)
 })
 
+// Alpha every pixel along the level edge from a to b, clear of the two nodes.
+async function alongEdge(container: HTMLElement, view: View) {
+  const [a, b] = view.getNodes()
+  const painted = await snapshot(container)
+  const alphas: number[] = []
+  for (let x = a.x + 15; x < b.x - 15; x++) alphas.push(alphaAt(painted, { x, y: a.y }))
+  return alphas
+}
+
+test('a dashed edge has gaps, and a plain edge has none', async () => {
+  const solid = await mounted(fixture(), { edgeStyle: () => ({ size: 3 }) })
+  solid.view.getNodes() // the graph is drawn once mounted
+  const unbroken = await alongEdge(solid.container, solid.view)
+  expect(Math.min(...unbroken)).toBeGreaterThan(200)
+
+  const dashed = await mounted(fixture(), { edgeStyle: () => ({ size: 3, dash: true }) })
+  const broken = await alongEdge(dashed.container, dashed.view)
+  expect(Math.min(...broken)).toBeLessThan(50)
+  expect(Math.max(...broken)).toBeGreaterThan(200)
+})
+
+test('a dash pattern sets the dash and gap lengths in pixels', async () => {
+  const lengths = async (dash: [number, number]) => {
+    const { container, view } = await mounted(fixture(), { edgeStyle: () => ({ size: 3, dash }) })
+    const alphas = await alongEdge(container, view)
+    container.remove()
+    return alphas.filter((alpha) => alpha > 128).length / alphas.length
+  }
+  // The share of the edge inked is dash / (dash + gap).
+  expect(await lengths([4, 12])).toBeLessThan(0.35)
+  expect(await lengths([12, 4])).toBeGreaterThan(0.65)
+})
+
+test('a dimmed edge keeps its dash', async () => {
+  const { container, view } = await mounted(fixture(), {
+    edgeStyle: () => ({ size: 3, dash: true }),
+    theme: { dimColor: '#ff00ff' },
+  })
+  view.filter((attributes, id) => id === 'c') // rejects a and b, so dims the edge between them
+  expect(view.getEdges()).toMatchObject([{ id: 'ab', color: '#ff00ff' }, { id: 'bc', color: '#ff00ff' }])
+  const alphas = await alongEdge(container, view)
+  expect(Math.min(...alphas)).toBeLessThan(50)
+  expect(Math.max(...alphas)).toBeGreaterThan(200)
+})
+
 test('hovering a node highlights it over its style rule, in the theme color', async () => {
   const { container, view } = await mounted(fixture(), {
     nodeStyle: () => ({ color: '#00ff00' }),
