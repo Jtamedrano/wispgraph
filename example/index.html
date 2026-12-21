@@ -8,7 +8,19 @@
       body { margin: 0; height: 100dvh; display: flex; flex-direction: column; font: 14px system-ui, sans-serif; background: #fff; color: #111827; }
       header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 8px 12px; border-bottom: 1px solid #e5e7eb; }
       h1 { margin: 0; font-size: 16px; }
-      #view { flex: 1; min-height: 0; position: relative; }
+      #stage { flex: 1; min-height: 0; display: flex; }
+      #forces { flex: none; width: 240px; box-sizing: border-box; padding: 12px 16px; overflow-y: auto; border-left: 1px solid #e5e7eb; }
+      #forces[hidden] { display: none; }
+      #forces h2 { margin: 0 0 12px; font-size: 14px; }
+      #forces form { display: grid; gap: 18px; }
+      #forces .control { display: grid; gap: 2px; }
+      #forces .title { font-weight: 600; }
+      #forces .caption { margin: 0 0 6px; font-size: 12px; color: #6b7280; }
+      #forces .ends { display: flex; justify-content: space-between; font-size: 11px; color: #6b7280; }
+      #forces input[type='range'] { width: 100%; margin: 0; }
+      #forces .check { display: flex; gap: 8px; align-items: center; }
+      #forces .check + .caption { margin: 2px 0 0 24px; }
+      #view { flex: 1; min-width: 0; position: relative; }
       footer svg { vertical-align: middle; margin: 0 4px 0 12px; }
       footer { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 6px 12px; border-top: 1px solid #e5e7eb; font-size: 12px; }
     </style>
@@ -47,7 +59,40 @@
       <span id="status" role="status"></span>
       <button id="pause" type="button" hidden>Pause</button>
     </header>
-    <main id="view"></main>
+    <div id="stage">
+      <main id="view"></main>
+      <!-- Each control's name is what it changes; the sliders have no units, so main.ts maps them onto ForceAtlas2's settings. -->
+      <aside id="forces" aria-labelledby="forces-title">
+        <h2 id="forces-title">Forces</h2>
+        <form autocomplete="off">
+          <div class="control">
+            <label class="title" for="cohesion">Cohesion</label>
+            <p class="caption" id="cohesion-help">How firmly the graph is held together in one piece.</p>
+            <input id="cohesion" type="range" name="cohesion" min="0" max="100" value="50" aria-describedby="cohesion-help" />
+            <div class="ends" aria-hidden="true"><span>Loose</span><span>Tight</span></div>
+          </div>
+          <div class="control">
+            <label class="title" for="speed">Speed</label>
+            <p class="caption" id="speed-help">How fast nodes move toward their places.</p>
+            <input id="speed" type="range" name="speed" min="0" max="100" value="50" aria-describedby="speed-help" />
+            <div class="ends" aria-hidden="true"><span>Slow</span><span>Fast</span></div>
+          </div>
+          <div class="control">
+            <label class="check title"><input type="checkbox" name="clusters" aria-describedby="clusters-help" /> Tighter clusters</label>
+            <p class="caption" id="clusters-help">Pulls linked nodes into closer groups.</p>
+          </div>
+          <div class="control">
+            <label class="check title"><input type="checkbox" name="overlap" aria-describedby="overlap-help" /> Keep nodes apart</label>
+            <p class="caption" id="overlap-help">Stops nodes sitting on top of each other.</p>
+          </div>
+          <div class="control">
+            <label class="check title"><input type="checkbox" name="hubs" aria-describedby="hubs-help" /> Quieter hubs</label>
+            <p class="caption" id="hubs-help">Stops well-connected nodes dominating the layout.</p>
+          </div>
+          <button type="reset">Reset</button>
+        </form>
+      </aside>
+    </div>
     <footer>
       <span id="dash-legend" role="img" aria-label="Edge dash samples: solid, dashed with the default 6 pixel dash and 4 pixel gap, and dotted with a 2 pixel dash and 6 pixel gap">
         Edge dashes:
