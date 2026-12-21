@@ -41,7 +41,7 @@ A rule of the app's that gives nodes or edges a color or size, edges a dash, and
 _Avoid_: Theme (the colors for those three states), mapping
 
 **Node template**:
-How a view draws a node: where its label goes and whether a box backs it. The app supplies them by name when it mounts a view, and a style rule picks one. The built-in `default` is Obsidian's, a dot with its label below; `box` draws the label in a box.
+How a view draws a node: where its label goes and whether a box backs it. The app supplies them by name when it mounts a view, and a style rule picks one. The built-in `default` is Obsidian's, a dot with its label below; `box` draws the label in a box: the node's `width` × `height` in graph units when it has both, else the label's own size.
 _Avoid_: Node renderer, shape, node type
 
 **Theme**:

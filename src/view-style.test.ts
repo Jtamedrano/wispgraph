@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dashLengths, defaultTheme, edgeLook, nodeLook, labelOpacity, mixRgba, nodeTemplates, templateLook } from './view-style.js'
+import { dashLengths, defaultTheme, edgeLook, fitLabel, nodeLook, labelOpacity, mixRgba, nodeTemplates, templateLook } from './view-style.js'
 
 const theme = { backgroundColor: 'background', dimColor: 'dim', highlightColor: 'hover', selectionColor: 'selected' }
 const none = { isHovered: false, isHighlighted: false, isDimmed: false }
@@ -130,4 +130,29 @@ test('labels fade in as the camera zooms in: none at the starting zoom, all at 0
   expect(labelOpacity(0.4)).toBe(1)
   expect(labelOpacity(0.1)).toBe(1)
   expect(labelOpacity(0.69)).toBe(0.5) // a step of a tenth, so that the view redraws ten times at most
+})
+
+// Each character 10px wide, so the sums are easy to check.
+const tenEach = (text: string) => text.length * 10
+
+test('a label that fits in its box is kept whole', () => {
+  // 6px of padding each side leaves 88px: room for 8 characters.
+  expect(fitLabel('Roadmap', { width: 100, height: 40 }, 12, tenEach)).toBe('Roadmap')
+})
+
+test('a label too long for its box is cut, with an ellipsis, to fit', () => {
+  expect(fitLabel('A long node label', { width: 100, height: 40 }, 12, tenEach)).toBe('A long…')
+})
+
+test('a label is hidden in a box too short for a line of it, or too narrow for a character and an ellipsis', () => {
+  expect(fitLabel('Roadmap', { width: 100, height: 13 }, 12, tenEach)).toBeUndefined()
+  expect(fitLabel('Roadmap', { width: 25, height: 40 }, 12, tenEach)).toBeUndefined()
+})
+
+test('the box template draws a node with a width and height as a rectangle, with the box around it', () => {
+  expect(templateLook(nodeTemplates, 'box', { color: 'c', backgroundColor: 'b', width: 220, height: 72 })).toMatchObject({
+    shape: 'rectangle',
+    backdropArea: 'node',
+  })
+  expect(templateLook(nodeTemplates, 'box', { color: 'c', backgroundColor: 'b' })).toMatchObject({ backdropArea: 'label' })
 })
