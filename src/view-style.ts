@@ -35,6 +35,8 @@ function withoutUndefined(style: Style = {}): Style {
 }
 
 export interface Theme {
+  /** What a view's background is, so that anything filled to match it, such as a `box` node, does. Default white. */
+  backgroundColor: string
   dimColor: string
   highlightColor: string
   selectionColor: string
@@ -42,6 +44,7 @@ export interface Theme {
 
 // `selectionColor` and `highlightColor` need 3:1 contrast against a white background.
 export const defaultTheme: Theme = {
+  backgroundColor: '#ffffff',
   dimColor: '#e5e7eb',
   highlightColor: '#1d4ed8',
   selectionColor: '#c2410c',
@@ -86,9 +89,11 @@ export function edgeLook(style: Style | undefined, { isHovered, isDimmed }: Item
   }
 }
 
-/** What a template reads of a node: the color it is drawn in once hover, selection, and dimming are applied. */
+/** What a template reads: the node's color once hover, selection, and dimming are applied, and the theme's background. */
 export interface NodeTemplateInput {
   color: string
+  /** The theme's `backgroundColor`. */
+  backgroundColor: string
 }
 
 /**
@@ -106,12 +111,12 @@ export type NodeTemplates = Record<string, NodeTemplate>
 export const nodeTemplates: NodeTemplates = {
   // Sigma backs a hovered node and its label with a shadowed box unless told not to.
   default: () => ({ labelPosition: 'below', backdropVisibility: 'hidden' }),
-  box: ({ color }) => ({
+  box: ({ color, backgroundColor }) => ({
     labelPosition: 'over',
     labelVisibility: 'visible', // however small the node: its label is what is drawn
     backdropVisibility: 'visible',
     backdropArea: 'label',
-    backdropColor: '#ffffff',
+    backdropColor: backgroundColor,
     backdropBorderColor: color,
     backdropBorderWidth: 1.5,
     backdropShadowBlur: 0,

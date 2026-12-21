@@ -41,7 +41,7 @@ How a view draws a node: where its label goes and whether a box backs it. The ap
 _Avoid_: Node renderer, shape, node type
 
 **Theme**:
-The colors a view draws dimmed, hovered, and selected items in.
+The colors a view draws dimmed, hovered, and selected items in, and the background color that boxes are filled to match.
 _Avoid_: Palette, skin
 
 **Selection**:

@@ -84,7 +84,7 @@ export interface ViewOptions {
    * a template of the same name replaces a built-in.
    */
   nodeTemplates?: NodeTemplates
-  /** Colors for dimmed, hovered, and selected items, which are drawn over the style rules. */
+  /** Colors for dimmed, hovered, and selected items, which are drawn over the style rules, and the background boxes are filled to match. */
   theme?: Partial<Theme>
   /** What screen readers call the view. Default "Graph". */
   label?: string
@@ -167,7 +167,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
         x: data.x ?? 0,
         y: data.y ?? 0,
         // Under the look, so that hover, selection, and dimming win.
-        ...templateLook(templates, template, { color: look.color ?? data.color }),
+        ...templateLook(templates, template, { color: look.color ?? data.color, backgroundColor: theme.backgroundColor }),
         ...look,
         visibility: visibility(isHidden(id)),
       }

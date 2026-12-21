@@ -532,3 +532,21 @@ test('labels fade in with zoom instead of appearing at once', async () => {
   expect(middle).toBeGreaterThan(0)
   expect(near).toBeGreaterThan(middle)
 })
+
+test('a box node is filled in the theme background', async () => {
+  const graph = labeled()
+  const { container, view } = await mounted(graph, {
+    nodeStyle: () => ({ size: 3, color: '#000000', template: 'box' }),
+    theme: { backgroundColor: '#ff0000' },
+  })
+  await redrawn()
+  graph.setNodeAttribute('a', 'size', 3) // asks for a fresh frame
+  const [{ x, y }] = view.getNodes()
+  const painted = await snapshot(container)
+  let red = 0
+  for (let dx = -60; dx < 60; dx++) {
+    const [r, g, b, a] = painted.getImageData(Math.round(x + dx), Math.round(y), 1, 1).data
+    if (r > 200 && g < 60 && b < 60 && a > 200) red++
+  }
+  expect(red).toBeGreaterThan(0)
+})
