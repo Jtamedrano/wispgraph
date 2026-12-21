@@ -75,7 +75,7 @@ GraphData (JSON) ── toGraph ──▶ graphology graph ── mount ──�
 ```
 
 - **Graph model.** `GraphData` is the versioned JSON form of a graph. `toGraph` validates it and builds a graphology graph, and `fromGraph` turns one back. `matchNodes` and `neighborhood` query the graph without a view.
-- **Layouts.** `layoutOrganic` (ForceAtlas2) and `layoutHierarchical` (elkjs) each take the graph and write positions onto its nodes. In a browser they run in a Web Worker.
+- **Layouts.** `layoutOrganic` (ForceAtlas2) and `layoutHierarchical` (elkjs) each take the graph and write positions onto its nodes (`layoutHierarchical` also writes a `route` onto its edges, which `fromGraph` exports as edge metadata). In a browser they run in a Web Worker.
 - **View.** `mount` draws the graph with Sigma.js and redraws as the graph changes. The view adds events, selection, filtering, neighborhood focus, style rules, and [keyboard and screen reader support](docs/accessibility.md).
 
 The terms used here are defined in [`GLOSSARY.md`](GLOSSARY.md).

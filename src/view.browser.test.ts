@@ -200,6 +200,24 @@ test('a route stays where it is in the graph when a node of its edge moves, and 
   expect(inkNear(painted, screen({ x: 15, y: 0 }))).toBeGreaterThan(200)
 })
 
+test('a self-loop is still drawn, with or without routes in the graph', async () => {
+  const inkAround = async (loop: boolean) => {
+    const graph = fixture()
+    graph.addNode('d', { x: 5, y: -4 })
+    if (loop) graph.addEdgeWithKey('dd', 'd', 'd')
+    graph.setEdgeAttribute('ab', 'route', bent)
+    const { container, view } = await mounted(graph, { edgeStyle: () => ({ size: 3 }) })
+    const painted = await snapshot(container)
+    const d = view.getNodes().find((node) => node.id === 'd')!
+    let ink = 0
+    for (let x = -40; x <= 40; x++) for (let y = -40; y <= 40; y++) ink += alphaAt(painted, { x: d.x + x, y: d.y + y }) > 128 ? 1 : 0
+    container.remove()
+    return ink
+  }
+
+  expect(await inkAround(true)).toBeGreaterThan((await inkAround(false)) + 20)
+})
+
 test('a routed edge takes the dash, color, and filter of any other', async () => {
   const graph = fixture()
   graph.setEdgeAttribute('ab', 'route', bent)

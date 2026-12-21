@@ -116,7 +116,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const theme = { ...defaultTheme, ...options.theme }
   const templates = { ...builtInTemplates, ...options.nodeTemplates }
   const { Sigma } = await import('sigma')
-  const { layerDashed, pathLine } = await import('sigma/rendering')
+  const { layerDashed, pathLine, pathLoop } = await import('sigma/rendering')
   const { colorToArray } = await import('sigma/utils')
 
   let filtering: { predicate: NodePredicate; mode: FilterMode } | undefined
@@ -138,8 +138,9 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       // Every label goes in a layer of its own, over all the nodes.
       depthLayers: ['edges', 'topEdges', 'nodes', 'topNodes', 'labels'],
       edges: {
-        // Sigma draws an edge along the first path unless its reducer names another.
-        paths: [pathLine(), routePath],
+        // Sigma's own two, which setting `paths` replaces: an edge goes along the first unless its reducer names another,
+        // and a self-loop along `loop`.
+        paths: [pathLine(), pathLoop(), routePath],
         variables: { dashSize: { type: 'number', default: SOLID_DASH }, gapSize: { type: 'number', default: 1 } },
         // The one layer draws every edge: a solid edge is one dash longer than any screen, and the pattern starts at
         // the source so its gap is never reached.
