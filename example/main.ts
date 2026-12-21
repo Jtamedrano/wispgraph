@@ -11,7 +11,7 @@ const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as 
 const dataset = $<HTMLSelectElement>('dataset')
 const layout = $<HTMLSelectElement>('layout')
 const style = $<HTMLSelectElement>('style')
-const cancel = $<HTMLButtonElement>('cancel')
+const pause = $<HTMLButtonElement>('pause')
 const status = $('status')
 const search = $<HTMLFormElement>('search')
 const query = $<HTMLInputElement>('query')
@@ -68,6 +68,11 @@ const benchDataset = params.get('bench')
 let graph: AbstractGraph
 let view: View | undefined
 let run: AbortController | undefined
+let running = false
+
+// The demo's organic layout keeps going until paused, so that a viewer can watch it settle; the bench times the default run.
+// ponytail: stops after this long, as the layout takes a duration and not "until told". Play starts it again.
+const LIVE = 10 * 60 * 1000
 
 /** Returns how long the layout took in milliseconds, or nothing if it did not finish. */
 async function runLayout() {
@@ -76,21 +81,26 @@ async function runLayout() {
   const { signal } = controller
   const name = layout.value
   status.textContent = `Running ${name} layout…`
-  cancel.hidden = false
+  running = true
+  pause.hidden = false
+  pause.textContent = name === 'organic' ? 'Pause' : 'Cancel'
   const started = performance.now()
   let outcome: string
   let took: number | undefined
   try {
-    await (name === 'organic' ? layoutOrganic(graph, { signal }) : layoutHierarchical(graph, { signal, advanced }))
+    await (name === 'organic' ? layoutOrganic(graph, { signal, duration: benchDataset === null ? LIVE : undefined }) : layoutHierarchical(graph, { signal, advanced }))
     took = performance.now() - started
     outcome = `finished in ${(took / 1000).toFixed(1)} s`
   } catch (error) {
     if (!signal.aborted) console.error(error)
-    outcome = signal.aborted ? 'cancelled' : `failed: ${(error as Error).message}`
+    outcome = signal.aborted ? (name === 'organic' ? 'paused' : 'cancelled') : `failed: ${(error as Error).message}`
   }
   if (run !== controller) return // a newer run owns the status
   status.textContent = `${name[0].toUpperCase()}${name.slice(1)} layout ${outcome}`
-  cancel.hidden = true
+  running = false
+  // A paused or finished organic layout can be played on from where it stopped; the other has nothing to continue.
+  pause.textContent = 'Play'
+  pause.hidden = name !== 'organic'
   return took
 }
 
@@ -124,10 +134,10 @@ let loading = Promise.resolve()
 const queueLoad = () => (loading = loading.then(load, load))
 
 dataset.addEventListener('change', queueLoad)
-layout.addEventListener('change', runLayout)
+layout.addEventListener('change', () => runLayout())
 // With no filter set, this only redraws.
 style.addEventListener('change', () => view?.clearFilter())
-cancel.addEventListener('click', () => run?.abort())
+pause.addEventListener('click', () => (running ? run?.abort() : runLayout()))
 query.addEventListener('input', () => (noMatch.textContent = ''))
 search.addEventListener('submit', (event) => {
   event.preventDefault()
