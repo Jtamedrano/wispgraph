@@ -1,4 +1,5 @@
 import type { AbstractGraph } from 'graphology-types'
+import { nodeDimension } from './graph-data.js'
 import { neighborhood, type NodePredicate } from './graph-queries.js'
 import { prefersReducedMotion } from './reduced-motion.js'
 import { routePath, routeVariables } from './route.js'
@@ -105,9 +106,6 @@ const SOLID_DASH = 1e6
 // How long a hovered node takes to change color, in milliseconds.
 const HOVER_FADE = 150
 
-// A `width` or `height` attribute, if it is a positive number, as `layoutHierarchical` reads them.
-const dimension = (value: unknown) => (typeof value === 'number' && value > 0 && Number.isFinite(value) ? value : undefined)
-
 /**
  * Draws `graph` into `container`, which must have a width and a height, and redraws as the graph changes.
  * A double click is two clicks, and does not zoom.
@@ -138,6 +136,8 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const hoverFade = new Map<string, { amount: number; target: 0 | 1 }>()
   // The nodes drawn as rectangles of their size in the graph, which are redrawn as the camera moves.
   const rectangles = new Set<string>()
+  // The pixels per graph unit they were last sized at.
+  let rectangleScale = 0
   // Sigma runs the reducer while it is built, before it can say how big a graph unit is on screen.
   let built: InstanceType<typeof Sigma> | undefined
   // Measures labels, to fit them in their rectangles.
@@ -181,8 +181,8 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
         look.color =
           amount === 0 ? resting : amount === 1 ? theme.highlightColor : mixRgba(colorToArray(resting), colorToArray(theme.highlightColor), amount)
       }
-      const width = dimension(attributes.width)
-      const height = dimension(attributes.height)
+      const width = nodeDimension(attributes.width)
+      const height = nodeDimension(attributes.height)
       const sized = width && height ? { width, height } : {}
       const drawn = {
         // Sigma throws on a node without a position; stack those at the origin until a layout places them.
@@ -201,6 +201,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
         // pixels per graph unit as the camera moves, before our listener redraws.
         if (built) {
           const scale = built.getGraphToViewportRatio()
+          rectangleScale = scale
           const labelSize = drawn.labelSize ?? 12 // Sigma's default
           const label = fitLabel(data.label ?? '', { width: width * scale, height: height * scale }, labelSize, (text) => {
             measurer.font = `${labelSize}px ${drawn.labelFont ?? 'sans-serif'}`
@@ -490,15 +491,24 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   }
   const moves = ['nodeAttributesUpdated', 'eachNodeAttributesUpdated'] as const
   for (const move of moves) graph.on(move, redrawRouted)
+  const redrawRectangles = () => {
+    for (const id of rectangles) if (!graph.hasNode(id)) rectangles.delete(id)
+    if (rectangles.size) redrawNodes([...rectangles])
+  }
+  // A layout that spreads the graph, or a resize, changes the scale without a camera move, and Sigma learns the new
+  // scale only as it draws. So the rectangles are resized after a frame drawn at a scale they were not sized at.
+  sigma.on('afterRender', () => {
+    if (rectangles.size && Math.abs(sigma.getGraphToViewportRatio() - rectangleScale) > 1e-6 * rectangleScale) redrawRectangles()
+  })
   sigma.getCamera().on('updated', ({ x, y, ratio, angle }) => {
     // Redraws the nodes only as the labels move a tenth.
     const opacity = labelOpacity(ratio)
     if (opacity !== labelFade) {
       labelFade = opacity
       redrawNodes(graph.nodes())
-    } else if (rectangles.size) {
+    } else {
       // ponytail: redraws every rectangle on each frame of a zoom or pan; fine for hundreds, skip pans if thousands stutter.
-      redrawNodes([...rectangles])
+      redrawRectangles()
     }
     emit('cameraChange', { x, y, ratio, angle })
   })

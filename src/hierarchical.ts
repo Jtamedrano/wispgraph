@@ -2,6 +2,7 @@ import elkApi from 'elkjs/lib/elk-api.js'
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk-api.js'
 import type { AbstractGraph } from 'graphology-types'
 import { abortError, throwIfAborted } from './abort.js'
+import { nodeDimension } from './graph-data.js'
 
 // CommonJS package whose types say `export default`, which `nodenext` reads one level too deep.
 const Elk = elkApi as unknown as typeof elkApi.default
@@ -37,10 +38,7 @@ export async function layoutHierarchical(graph: AbstractGraph, options: Hierarch
   throwIfAborted(signal)
   // elkjs gets ids of ours, so no node id can collide with the root's.
   const ids = new Map(graph.nodes().map((node, i) => [node, `n${i}`]))
-  const dimension = (node: string, name: 'width' | 'height') => {
-    const value: unknown = graph.getNodeAttribute(node, name)
-    return typeof value === 'number' && value > 0 && Number.isFinite(value) ? value : nodeSize
-  }
+  const dimension = (node: string, name: 'width' | 'height') => nodeDimension(graph.getNodeAttribute(node, name)) ?? nodeSize
   const sizes = new Map(graph.nodes().map((node) => [node, { width: dimension(node, 'width'), height: dimension(node, 'height') }]))
   const edgeIds = new Map(graph.edges().map((edge, i) => [`e${i}`, edge]))
   const { children = [], edges: routed = [] } = await runElk(

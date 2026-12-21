@@ -696,7 +696,7 @@ const sized = (label = 'Box') =>
     edges: [],
   })
 
-// The first and last inked pixel on a line through `center`, across (`dx`) or down (`dy`), within `reach` pixels.
+// The first and last inked pixel on a line through `center`, along `x` or `y`, within `reach` pixels.
 function inkedSpan(painted: CanvasRenderingContext2D, center: { x: number; y: number }, along: 'x' | 'y', reach = 120) {
   const inked: number[] = []
   for (let at = -reach; at <= reach; at++) {
@@ -731,6 +731,22 @@ test('a box node with a width and height is drawn that size in graph units, and 
   expect(near.scale).toBeGreaterThan(far.scale * 1.4)
   expect(near.width).toBeCloseTo(400 * near.scale, -1)
   expect(near.height).toBeCloseTo(100 * near.scale, -1)
+})
+
+test('a box node keeps its size in graph units when a layout spreads the graph out', async () => {
+  const graph = sized()
+  const { container, view } = await mounted(graph, boxStyle)
+  await redrawn()
+  // Twice as wide a graph fits the view at half the scale.
+  graph.setNodeAttribute('b', 'x', 2000)
+  graph.setNodeAttribute('left', 'x', -2000)
+  await redrawn()
+  await redrawn()
+  graph.setNodeAttribute('b', 'size', 1) // asks for a fresh frame
+  const [a, b] = view.getNodes()
+  const scale = (b.x - a.x) / 2000
+  const painted = await snapshot(container)
+  expect(inkedSpan(painted, a, 'x')).toBeCloseTo(400 * scale, -1)
 })
 
 test('a box node label is cut to fit inside it, and hidden once the box is too short for it', async () => {

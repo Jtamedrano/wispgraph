@@ -108,6 +108,11 @@ export type NodeTemplate = (node: NodeTemplateInput) => Partial<NodeDisplayData>
  */
 export type NodeTemplates = Record<string, NodeTemplate>
 
+// How far in from a box's sides its label stops, in pixels.
+const BOX_LABEL_PADDING = 6
+// The room above and below a line of label that a box needs to show it, in pixels.
+const BOX_LINE_ROOM = 2
+
 export const nodeTemplates: NodeTemplates = {
   // Sigma backs a hovered node and its label with a shadowed box unless told not to.
   default: () => ({ labelPosition: 'below', backdropVisibility: 'hidden' }),
@@ -123,7 +128,7 @@ export const nodeTemplates: NodeTemplates = {
     backdropCornerRadius: 4,
     ...(width && height
       ? { shape: 'rectangle', backdropArea: 'node' as const, backdropPadding: 0 }
-      : { backdropArea: 'label' as const, backdropLabelPadding: 6 }),
+      : { backdropArea: 'label' as const, backdropLabelPadding: BOX_LABEL_PADDING }),
   }),
 }
 
@@ -146,9 +151,6 @@ export function labelOpacity(ratio: number) {
   return Math.round(Math.min(1, Math.max(0, (1 - ratio) / 0.6)) * 10) / 10
 }
 
-/** How far in from a box's sides its label stops, in pixels. */
-const BOX_LABEL_PADDING = 6
-
 /**
  * `label` as it fits in a box `room` pixels wide and tall, with `measure` giving the width of a text in pixels: whole,
  * else cut to end in an ellipsis, else `undefined` when the box has no room for a line of `labelSize` text or for a
@@ -156,7 +158,7 @@ const BOX_LABEL_PADDING = 6
  */
 export function fitLabel(label: string, room: { width: number; height: number }, labelSize: number, measure: (text: string) => number) {
   const width = room.width - 2 * BOX_LABEL_PADDING
-  if (room.height < labelSize + 2) return undefined
+  if (room.height < labelSize + BOX_LINE_ROOM) return undefined
   if (measure(label) <= width) return label
   // ponytail: tries one length at a time; a binary search if labels run to hundreds of characters.
   for (let length = label.length - 1; length > 0; length--) {
