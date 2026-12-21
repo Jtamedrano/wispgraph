@@ -44,6 +44,11 @@ const styles: Record<string, { node?: StyleRule; edge?: StyleRule }> = {
     node: ({ kind }) => nodeConfigs[kind] ?? {},
     edge: ({ kind }) => ({ color: '#6b7280', size: 1.5, dash: kind === 'reads' }),
   },
+  // Each node is a box around its label.
+  boxes: {
+    node: ({ kind }) => ({ ...nodeConfigs[kind], template: 'box' }),
+    edge: ({ kind }) => ({ color: edgeColors[kind] }),
+  },
   weight: {
     node: ({ weight }) => ({ color: '#475569', size: weight && 1 + weight * 0.7 }), // the sigma.js graph has no weights
   },

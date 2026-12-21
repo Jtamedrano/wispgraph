@@ -1,7 +1,17 @@
 import type { AbstractGraph } from 'graphology-types'
 import { neighborhood, type NodePredicate } from './graph-queries.js'
 import { prefersReducedMotion } from './reduced-motion.js'
-import { dashLengths, defaultTheme, edgeLook, nodeLook, type StyleRule, type Theme } from './view-style.js'
+import {
+  dashLengths,
+  defaultTheme,
+  edgeLook,
+  nodeLook,
+  nodeTemplates as builtInTemplates,
+  templateLook,
+  type NodeTemplate,
+  type StyleRule,
+  type Theme,
+} from './view-style.js'
 
 export interface DrawnItem {
   id: string
@@ -66,6 +76,12 @@ export interface View {
 export interface ViewOptions {
   nodeStyle?: StyleRule
   edgeStyle?: StyleRule
+  /**
+   * How nodes are drawn, by name. A node style rule's `template` picks one, and a node that names none gets `default`.
+   * Added to the built-in templates `default`, a dot with its label below as in Obsidian, and `box`, the label in a box;
+   * a template of the same name replaces a built-in.
+   */
+  nodeTemplates?: Record<string, NodeTemplate>
   /** Colors for dimmed, hovered, and selected items, which are drawn over the style rules. */
   theme?: Partial<Theme>
   /** What screen readers call the view. Default "Graph". */
@@ -93,6 +109,7 @@ const SOLID_DASH = 1e6
 export async function mount(container: HTMLElement, graph: AbstractGraph, options: ViewOptions = {}): Promise<View> {
   const { nodeStyle, edgeStyle, label = 'Graph' } = options
   const theme = { ...defaultTheme, ...options.theme }
+  const templates = { ...builtInTemplates, ...options.nodeTemplates }
   const { Sigma } = await import('sigma')
   const { layerDashed } = await import('sigma/rendering')
 
@@ -124,13 +141,19 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     // Sigma's 1.7px floor on edge width would draw light edge weights all alike.
     settings: { itemSizesReference: 'screen', minEdgeThickness: 0.5 },
     // Sigma tracks hover and selection (`isHighlighted`) itself; dimming is ours.
-    nodeReducer: (id, data, attributes, state) => ({
-      // Sigma throws on a node without a position; stack those at the origin until a layout places them.
-      x: data.x ?? 0,
-      y: data.y ?? 0,
-      ...nodeLook(nodeStyle?.(attributes), { ...state, isDimmed: isDimmed(id) }, theme),
-      visibility: visibility(isHidden(id)),
-    }),
+    nodeReducer: (id, data, attributes, state) => {
+      const { template, ...style } = nodeStyle?.(attributes) ?? {}
+      const look = nodeLook(style, { ...state, isDimmed: isDimmed(id) }, theme)
+      return {
+        // Sigma throws on a node without a position; stack those at the origin until a layout places them.
+        x: data.x ?? 0,
+        y: data.y ?? 0,
+        // Under the look, so that hover, selection, and dimming win.
+        ...templateLook(templates, template, { color: look.color ?? data.color }),
+        ...look,
+        visibility: visibility(isHidden(id)),
+      }
+    },
     edgeReducer: (id, _, attributes, state) => {
       const isDimmedEdge = graph.extremities(id).some(isDimmed)
       const { dash, ...look } = edgeLook(edgeStyle?.(attributes), { ...state, isDimmed: isDimmedEdge }, theme)

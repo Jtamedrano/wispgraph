@@ -36,6 +36,10 @@ _Avoid_: Canvas, renderer, widget
 A rule of the app's that gives nodes or edges a color or size, and edges a dash, from their kind or attributes. Hover, selection, and dimming are drawn over it, and keep an edge's dash.
 _Avoid_: Theme (the colors for those three states), mapping
 
+**Node template**:
+How a view draws a node: where its label goes and whether a box backs it. The app supplies them by name when it mounts a view, and a style rule picks one. The built-in `default` is Obsidian's, a dot with its label below; `box` draws the label in a box.
+_Avoid_: Node renderer, shape, node type
+
 **Theme**:
 The colors a view draws dimmed, hovered, and selected items in.
 _Avoid_: Palette, skin

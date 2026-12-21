@@ -1,4 +1,5 @@
 import type { Attributes } from 'graphology-types'
+import type { NodeDisplayData } from 'sigma/types'
 
 /** What a style rule may change. A value left out or `undefined` keeps the default. */
 export interface Style {
@@ -10,6 +11,8 @@ export interface Style {
    * `[dash, gap]` sets both lengths in pixels, and a pattern with a length that is not above 0 draws solid. Dimming and hover keep it. Ignored on nodes.
    */
   dash?: boolean | [dash: number, gap: number]
+  /** The name of the node template that draws a node, from the view's `nodeTemplates`. Unknown or left out, the `default` one. Ignored on edges. */
+  template?: string
 }
 
 /** A dash style as lengths in pixels, or `undefined` for a solid line. */
@@ -81,4 +84,39 @@ export function edgeLook(style: Style | undefined, { isHovered, isDimmed }: Item
     ...(isDimmed && { color: theme.dimColor }),
     ...(isHovered && { color: theme.highlightColor }),
   }
+}
+
+/** What a template reads of a node: the color it is drawn in once hover, selection, and dimming are applied. */
+export interface NodeTemplateInput {
+  color: string
+}
+
+/**
+ * How a node is drawn, as the Sigma display fields that place its label and back it. An app supplies these as the view's
+ * `nodeTemplates`, and a style rule picks one by name. Drawn under hover, selection, and dimming.
+ */
+export type NodeTemplate = (node: NodeTemplateInput) => Partial<NodeDisplayData>
+
+/**
+ * The built-in templates. `default`, which every node without a template gets, is Obsidian's: a dot with its label below.
+ * `box` draws the label in a box edged in the node's color. Sigma has no wrapping, so a long label makes a long box.
+ */
+export const nodeTemplates: Record<string, NodeTemplate> = {
+  default: () => ({ labelPosition: 'below' }),
+  box: ({ color }) => ({
+    labelPosition: 'over',
+    labelVisibility: 'visible', // however small the node: its label is what is drawn
+    backdropVisibility: 'visible',
+    backdropArea: 'label',
+    backdropColor: '#ffffff',
+    backdropBorderColor: color,
+    backdropBorderWidth: 1.5,
+    backdropShadowBlur: 0,
+    backdropCornerRadius: 4,
+    backdropLabelPadding: 6,
+  }),
+}
+
+export function templateLook(templates: Record<string, NodeTemplate>, name: string | undefined, node: NodeTemplateInput) {
+  return (templates[name ?? ''] ?? templates.default ?? nodeTemplates.default)(node)
 }

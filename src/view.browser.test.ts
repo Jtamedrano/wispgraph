@@ -452,3 +452,35 @@ test('selecting on a destroyed view does nothing', async () => {
 
   expect(view.getSelection()).toEqual([])
 })
+
+// How many of the pixels along a horizontal line through the node, from its center out to `reach` pixels, are inked.
+async function inkedRight(container: HTMLElement, { x, y }: { x: number; y: number }, from: number, to: number) {
+  const painted = await snapshot(container)
+  let inked = 0
+  for (let at = from; at < to; at++) if (alphaAt(painted, { x: x + at, y }) > 128) inked++
+  return inked
+}
+
+const labeled = () => {
+  const graph = toGraph({ version: 1, nodes: [{ id: 'a', metadata: { x: 0, y: 0, label: 'A long node label' } }], edges: [] })
+  return graph
+}
+
+test('a node is a dot with its label below by default, and a box around its label with the box template', async () => {
+  const dot = await mounted(labeled(), { nodeStyle: () => ({ size: 10, color: '#000000' }) })
+  const [dotNode] = dot.view.getNodes()
+  const beside = await inkedRight(dot.container, dotNode, 12, 60)
+  expect(beside).toBe(0) // the label is below, not beside
+
+  const box = await mounted(labeled(), { nodeStyle: () => ({ size: 3, color: '#000000', template: 'box' }) })
+  const [boxNode] = box.view.getNodes()
+  expect(await inkedRight(box.container, boxNode, 12, 60)).toBeGreaterThan(0) // the label's text and its box
+})
+
+test('an app can draw nodes its own way with nodeTemplates', async () => {
+  const { container, view } = await mounted(labeled(), {
+    nodeStyle: () => ({ size: 10, color: '#000000' }),
+    nodeTemplates: { default: () => ({ labelPosition: 'right' }) },
+  })
+  expect(await inkedRight(container, view.getNodes()[0], 12, 60)).toBeGreaterThan(0)
+})
