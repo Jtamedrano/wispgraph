@@ -478,6 +478,20 @@ test('a node is a dot with its label below by default, and a box around its labe
   expect(await inkedRight(box.container, boxNode, 12, 60)).toBeGreaterThan(0) // the label's text and its box
 })
 
+test('a box node shows no dot, and can still be hovered', async () => {
+  const { container, view } = await mounted(labeled(), { nodeStyle: () => ({ size: 20, color: '#000000', template: 'box' }) })
+  const [{ x, y }] = view.getNodes()
+  const seen: (string | null)[] = []
+  view.on('nodeHover', ({ id }) => seen.push(id))
+
+  // The box is about 20px tall; a dot of radius 20 would stand out above it.
+  const painted = await snapshot(container)
+  expect(alphaAt(painted, { x, y: y - 15 })).toBe(0)
+
+  await userEvent.hover(container, { position: { x, y } })
+  await expect.poll(() => seen).toEqual(['a'])
+})
+
 test('an app can draw nodes its own way with nodeTemplates', async () => {
   const graph = labeled()
   const { container, view } = await mounted(graph, {

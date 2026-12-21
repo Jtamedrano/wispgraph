@@ -114,6 +114,7 @@ export const nodeTemplates: NodeTemplates = {
   box: ({ color, backgroundColor }) => ({
     labelPosition: 'over',
     labelVisibility: 'visible', // however small the node: its label is what is drawn
+    opacity: 0, // the box is the node, so the dot does not show through the text
     backdropVisibility: 'visible',
     backdropArea: 'label',
     backdropColor: backgroundColor,
