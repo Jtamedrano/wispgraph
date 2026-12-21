@@ -110,6 +110,11 @@ async function runLayout() {
   running = true
   pause.hidden = false
   pause.textContent = name === 'organic' ? 'Pause' : 'Cancel'
+  // Hierarchical layout gives each node a slot as wide as its label, about 7 units a character, and the Boxes style
+  // draws the box that size, scaling with zoom. Organic layout's units have no set scale, so there a box fits its label.
+  graph.updateEachNodeAttributes((id, { width, height, ...attributes }) =>
+    name === 'hierarchical' ? { ...attributes, width: 7 * String(attributes.label ?? id).length + 16, height: 24 } : attributes,
+  )
   const started = performance.now()
   let outcome: string
   let took: number | undefined

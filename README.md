@@ -43,7 +43,7 @@ await layoutOrganic(graph);
 
 An `edgeStyle` rule can also return `dash`, so that kinds of edge differ by more than color or width: `true` for a 6px dash and 4px gap, or `[dash, gap]` in pixels. Dimming and hover keep it.
 
-A `nodeStyle` rule can return `template`, the name of a node template, which sets how the node is drawn. Nodes are drawn as in Obsidian's graph, a dot with its label below, unless a template says otherwise. `box` is built in, and draws the label in a box edged in the node's color. Pass `nodeTemplates` to `mount` to add your own, or to replace `default`: each is a function from the node's color and the theme's `backgroundColor` to Sigma's node display fields, such as `labelPosition` and `backdropVisibility`.
+A `nodeStyle` rule can return `template`, the name of a node template, which sets how the node is drawn. Nodes are drawn as in Obsidian's graph, a dot with its label below, unless a template says otherwise. `box` is built in, and draws the label in a box edged in the node's color. A node with positive numeric `width` and `height` attributes, the ones `layoutHierarchical` lays it out by, gets a box that size in graph units, which scales with zoom as the edges do; its label is cut short with an ellipsis to fit, and hidden when the box is too short for a line. Any other node gets a box around its label. Pass `nodeTemplates` to `mount` to add your own, or to replace `default`: each is a function from the node's color, the theme's `backgroundColor`, and its `width` and `height` to Sigma's node display fields, such as `labelPosition` and `backdropVisibility`. A template that returns `shape: 'rectangle'` gets the same sizing and label fitting.
 
 ```ts
 mount(element, graph, {
@@ -86,7 +86,7 @@ The terms used here are defined in [`GLOSSARY.md`](GLOSSARY.md).
 
 wispgraph is a small API over these two, not a new rendering engine: graphology holds the graph and Sigma.js draws it. Both are MIT, like wispgraph.
 
-The graph you pass around is a plain graphology graph, not a wispgraph class. Layouts write positions onto it, the view redraws as it changes, and an app can use graphology's own methods on it. Sigma.js stays behind the view, whose events, selection, and filtering are wispgraph's own. The cost is that wispgraph takes on a simple drawing model: nodes are circles, edges are straight lines (or follow a hierarchical layout's `route`), and there are no nested boxes.
+The graph you pass around is a plain graphology graph, not a wispgraph class. Layouts write positions onto it, the view redraws as it changes, and an app can use graphology's own methods on it. Sigma.js stays behind the view, whose events, selection, and filtering are wispgraph's own. The cost is that wispgraph takes on a simple drawing model: nodes are circles or boxes, edges are straight lines (or follow a hierarchical layout's `route`), and there are no nested boxes.
 
 ### ForceAtlas2 and elkjs
 

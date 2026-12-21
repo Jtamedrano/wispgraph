@@ -88,35 +88,47 @@ export interface NodeTemplateInput {
   color: string
   /** The theme's `backgroundColor`. */
   backgroundColor: string
+  /** The node's `width` and `height` attributes in graph units, when both are positive numbers, as `layoutHierarchical` reads them. */
+  width?: number
+  height?: number
 }
 
 /**
  * How a node is drawn, as the Sigma display fields that place its label and back it. An app supplies these as the view's
  * `nodeTemplates`, and a style rule picks one by name. Drawn under hover, selection, and dimming.
+ * A node drawn with `shape: 'rectangle'` that has a `width` and `height` is drawn that size in graph units, so that it
+ * scales with zoom, and its label is cut to fit inside it, or hidden when the rectangle is too short for a line.
  */
 export type NodeTemplate = (node: NodeTemplateInput) => Partial<NodeDisplayData>
 
 /**
  * The built-in templates. `default`, which every node without a template gets, is Obsidian's: a dot with its label below.
- * `box` draws the label in a box edged in the node's color. Sigma has no wrapping, so a long label makes a long box.
+ * `box` draws the label in a box edged in the node's color: a box of the node's `width` and `height` in graph units when
+ * it has both, else one around the label, which grows with it, as Sigma has no wrapping.
  */
 export type NodeTemplates = Record<string, NodeTemplate>
+
+// How far in from a box's sides its label stops, in pixels.
+const BOX_LABEL_PADDING = 6
+// The room above and below a line of label that a box needs to show it, in pixels.
+const BOX_LINE_ROOM = 2
 
 export const nodeTemplates: NodeTemplates = {
   // Sigma backs a hovered node and its label with a shadowed box unless told not to.
   default: () => ({ labelPosition: 'below', backdropVisibility: 'hidden' }),
-  box: ({ color, backgroundColor }) => ({
+  box: ({ color, backgroundColor, width, height }) => ({
     labelPosition: 'over',
     labelVisibility: 'visible', // however small the node: its label is what is drawn
-    opacity: 0, // the box is the node, so the dot does not show through the text
+    opacity: 0, // the box is the node's backing, so the node itself does not show through the text
     backdropVisibility: 'visible',
-    backdropArea: 'label',
     backdropColor: backgroundColor,
     backdropBorderColor: color,
     backdropBorderWidth: 1.5,
     backdropShadowBlur: 0,
     backdropCornerRadius: 4,
-    backdropLabelPadding: 6,
+    ...(width && height
+      ? { shape: 'rectangle', backdropArea: 'node' as const, backdropPadding: 0 }
+      : { backdropArea: 'label' as const, backdropLabelPadding: BOX_LABEL_PADDING }),
   }),
 }
 
@@ -137,4 +149,21 @@ export function mixRgba(from: Rgba, to: Rgba, amount: number) {
 /** How opaque the labels of nodes that are not hovered or selected are at a camera `ratio`, in tenths: 0 at 1 and up (the starting zoom), 1 at 0.4 and down. */
 export function labelOpacity(ratio: number) {
   return Math.round(Math.min(1, Math.max(0, (1 - ratio) / 0.6)) * 10) / 10
+}
+
+/**
+ * `label` as it fits in a box `room` pixels wide and tall, with `measure` giving the width of a text in pixels: whole,
+ * else cut to end in an ellipsis, else `undefined` when the box has no room for a line of `labelSize` text or for a
+ * character and the ellipsis.
+ */
+export function fitLabel(label: string, room: { width: number; height: number }, labelSize: number, measure: (text: string) => number) {
+  const width = room.width - 2 * BOX_LABEL_PADDING
+  if (room.height < labelSize + BOX_LINE_ROOM) return undefined
+  if (measure(label) <= width) return label
+  // ponytail: tries one length at a time; a binary search if labels run to hundreds of characters.
+  for (let length = label.length - 1; length > 0; length--) {
+    const cut = `${label.slice(0, length).trimEnd()}…`
+    if (measure(cut) <= width) return cut
+  }
+  return undefined
 }

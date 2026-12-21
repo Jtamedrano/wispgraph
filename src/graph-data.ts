@@ -132,3 +132,6 @@ function fromAttributes({ kind, ...metadata }: Attributes): Pick<GraphNode, 'kin
     ...(Object.keys(metadata).length ? { metadata } : {}),
   }
 }
+
+/** A node's `width` or `height` attribute in graph units, if it is a positive number: what a layout lays it out by, and a view draws it at. */
+export const nodeDimension = (value: unknown) => (typeof value === 'number' && value > 0 && Number.isFinite(value) ? value : undefined)

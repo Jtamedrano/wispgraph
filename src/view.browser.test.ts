@@ -683,6 +683,98 @@ test('labels fade in with zoom instead of appearing at once', async () => {
   expect(near).toBeGreaterThan(middle)
 })
 
+// a is a box 400 × 100 in graph units, and b is 1000 units to its right, which gives the scale on screen.
+// `left` keeps a in the middle, as the view frames the nodes' centers, not their boxes.
+const sized = (label = 'Box') =>
+  toGraph({
+    version: 1,
+    nodes: [
+      { id: 'a', metadata: { x: 0, y: 0, width: 400, height: 100, label } },
+      { id: 'b', metadata: { x: 1000, y: 0 } },
+      { id: 'left', metadata: { x: -1000, y: 0 } },
+    ],
+    edges: [],
+  })
+
+// The first and last inked pixel on a line through `center`, along `x` or `y`, within `reach` pixels.
+function inkedSpan(painted: CanvasRenderingContext2D, center: { x: number; y: number }, along: 'x' | 'y', reach = 120) {
+  const inked: number[] = []
+  for (let at = -reach; at <= reach; at++) {
+    const point = along === 'x' ? { x: center.x + at, y: center.y } : { x: center.x, y: center.y + at }
+    if (alphaAt(painted, point) > 40) inked.push(at)
+  }
+  return inked.length ? inked[inked.length - 1] - inked[0] : 0
+}
+
+const boxStyle: ViewOptions = {
+  nodeStyle: (attributes) => (attributes.width ? { color: '#000000', template: 'box' } : { size: 1, color: '#000000' }),
+}
+
+test('a box node with a width and height is drawn that size in graph units, and scales as the view zooms', async () => {
+  const graph = sized()
+  const { container, view } = await mounted(graph, boxStyle)
+  const measure = async () => {
+    await redrawn()
+    graph.setNodeAttribute('b', 'size', 1) // asks for a fresh frame
+    const [a, b] = view.getNodes()
+    const scale = (b.x - a.x) / 1000
+    const painted = await snapshot(container)
+    return { scale, width: inkedSpan(painted, a, 'x'), height: inkedSpan(painted, a, 'y') }
+  }
+  const far = await measure()
+  expect(far.width).toBeCloseTo(400 * far.scale, -1)
+  expect(far.height).toBeCloseTo(100 * far.scale, -1)
+
+  container.focus()
+  await userEvent.keyboard('+')
+  const near = await measure()
+  expect(near.scale).toBeGreaterThan(far.scale * 1.4)
+  expect(near.width).toBeCloseTo(400 * near.scale, -1)
+  expect(near.height).toBeCloseTo(100 * near.scale, -1)
+})
+
+test('a box node keeps its size in graph units when a layout spreads the graph out', async () => {
+  const graph = sized()
+  const { container, view } = await mounted(graph, boxStyle)
+  await redrawn()
+  // Twice as wide a graph fits the view at half the scale.
+  graph.setNodeAttribute('b', 'x', 2000)
+  graph.setNodeAttribute('left', 'x', -2000)
+  await redrawn()
+  await redrawn()
+  graph.setNodeAttribute('b', 'size', 1) // asks for a fresh frame
+  const [a, b] = view.getNodes()
+  const scale = (b.x - a.x) / 2000
+  const painted = await snapshot(container)
+  expect(inkedSpan(painted, a, 'x')).toBeCloseTo(400 * scale, -1)
+})
+
+test('a box node label is cut to fit inside it, and hidden once the box is too short for it', async () => {
+  const graph = sized('A long node label that runs on')
+  const { container, view } = await mounted(graph, boxStyle)
+  const inkOnRow = async (from: number, to: number) => {
+    await redrawn()
+    graph.setNodeAttribute('b', 'size', 1) // asks for a fresh frame
+    const [a, b] = view.getNodes()
+    const half = (200 * (b.x - a.x)) / 1000 // half the box's width on screen
+    const painted = await snapshot(container)
+    let inked = 0
+    // Dark pixels: the box is filled in white.
+    for (let at = from * half; at < to * half; at++) {
+      const [red, , , alpha] = painted.getImageData(Math.round(a.x + at), Math.round(a.y), 1, 1).data
+      if (alpha > 40 && red < 128) inked++
+    }
+    return inked
+  }
+  // The box is 16px tall at the starting zoom, room for a line.
+  expect(await inkOnRow(-0.8, 0.8)).toBeGreaterThan(0) // the label
+  expect(await inkOnRow(1.15, 2)).toBe(0) // which does not run out of the box
+
+  container.focus()
+  await userEvent.keyboard('-') // about 11px tall
+  expect(await inkOnRow(-0.8, 0.8)).toBe(0)
+})
+
 test('a box node is filled in the theme background', async () => {
   const graph = labeled()
   const { container, view } = await mounted(graph, {
