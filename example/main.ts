@@ -12,7 +12,7 @@ const dataset = $<HTMLSelectElement>('dataset')
 const layout = $<HTMLSelectElement>('layout')
 const style = $<HTMLSelectElement>('style')
 const pause = $<HTMLButtonElement>('pause')
-const forces = $<HTMLDetailsElement>('forces')
+const forces = $('forces')
 const forceForm = forces.querySelector('form')!
 const status = $('status')
 const search = $<HTMLFormElement>('search')
@@ -76,22 +76,24 @@ let running = false
 // ponytail: stops after this long, as the layout takes a duration and not "until told". Play starts it again.
 const LIVE = 10 * 60 * 1000
 
-// ForceAtlas2 settings off the Forces panel: sliders are numbers, checkboxes flags.
+// The Forces panel has no units: each slider runs 0 to 100 with the middle as ForceAtlas2's own setting for the graph.
+// Each goes up by a factor, not a step, so that a move of the same length feels the same at either end.
+// Repulsion has no control: a view fits the graph to its screen, so scaling every distance alike cannot be seen.
+// What shows is repulsion against the pull to the center, which `gravity` sets.
+let dampingBase = 1 // ForceAtlas2's own `slowDown` for this graph, set on load
 function forceSettings() {
-  const settings: Record<string, number | boolean> = {}
-  for (const input of forceForm.querySelectorAll('input')) {
-    settings[input.name] = input.type === 'checkbox' ? input.checked : Number(input.value)
-  }
-  return settings
-}
-const showForces = () => {
-  for (const input of forceForm.querySelectorAll<HTMLInputElement>('input[type="range"]')) {
-    input.closest('label')!.querySelector('output')!.value = input.value
+  const form = new FormData(forceForm)
+  const slider = (name: string) => Number(form.get(name)) / 50 - 1 // -1 to 1
+  return {
+    gravity: 0.05 * 20 ** slider('cohesion'), // 0.0025 to 1
+    slowDown: dampingBase * 4 ** -slider('speed'), // a quarter to four times
+    linLogMode: form.has('clusters'),
+    adjustSizes: form.has('overlap'),
+    outboundAttractionDistribution: form.has('hubs'),
   }
 }
 let restart: ReturnType<typeof setTimeout>
 forceForm.addEventListener('input', () => {
-  showForces()
   clearTimeout(restart)
   restart = setTimeout(() => layout.value === 'organic' && runLayout(), 150) // one restart per drag, not per tick
 })
@@ -132,10 +134,7 @@ async function load() {
   run?.abort()
   run = undefined // so that the aborted run does not report itself
   view?.destroy()
-  // ForceAtlas2's own damping for a graph this big, which its settings infer; the other defaults are the panel's.
-  const damping = forceForm.elements.namedItem('slowDown') as HTMLInputElement
-  damping.defaultValue = damping.value = (1 + Math.log(dataset.value === 'sigma' ? sigmaModules.nodes.length : Number(dataset.value))).toFixed(1)
-  showForces()
+  dampingBase = 1 + Math.log(dataset.value === 'sigma' ? sigmaModules.nodes.length : Number(dataset.value)) // as ForceAtlas2 infers it
   // `as`, because the types of imported JSON widen "directed" to `string`.
   graph = dataset.value === 'sigma' ? DirectedGraph.from(sigmaModules as SerializedGraph) : toGraph(generate(Number(dataset.value)))
   names.replaceChildren(...graph.mapNodes((id, attributes) => new Option(nodeName(attributes, id))))
