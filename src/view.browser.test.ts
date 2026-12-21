@@ -196,14 +196,17 @@ test('zooming, panning and selecting do not restyle the rest of the graph', asyn
   const { container, view } = await mounted(fixture(), { nodeStyle: count, edgeStyle: count })
   let ratio = 1
   view.on('cameraChange', (camera) => (ratio = camera.ratio))
+  container.focus()
+  // Labels fade in between ratios of 1 and 0.4, and the nodes are restyled as they do. Out here they are not.
+  await userEvent.keyboard('-')
   await redrawn()
   styled = 0
 
-  container.focus()
-  await userEvent.keyboard('+')
-  await userEvent.dragAndDrop(container, container, { targetPosition: { x: 42, y: 2 }, steps: 5 })
+  await userEvent.keyboard('-')
+  // Along the top, clear of the nodes: a node under the pointer fades to its hover color.
+  await userEvent.dragAndDrop(container, container, { sourcePosition: { x: 2, y: 2 }, targetPosition: { x: 42, y: 2 }, steps: 5 })
   await redrawn()
-  expect(ratio).toBeLessThan(1)
+  expect(ratio).toBeGreaterThan(2)
   expect(styled).toBe(0)
 
   view.select(['a'])
@@ -451,4 +454,99 @@ test('selecting on a destroyed view does nothing', async () => {
   await redrawn() // a redraw asked for by a destroyed view would fail here
 
   expect(view.getSelection()).toEqual([])
+})
+
+// How many pixels on a horizontal line through the node, from `from` to `to` pixels right of its center, are inked.
+async function inkedRight(container: HTMLElement, { x, y }: { x: number; y: number }, from: number, to: number) {
+  const painted = await snapshot(container)
+  let inked = 0
+  for (let at = from; at < to; at++) if (alphaAt(painted, { x: x + at, y }) > 40) inked++
+  return inked
+}
+
+const labeled = () =>
+  toGraph({ version: 1, nodes: [{ id: 'a', metadata: { x: 0, y: 0, label: 'A long node label' } }], edges: [] })
+
+test('a node is a dot with its label below by default, and a box around its label with the box template', async () => {
+  const dot = await mounted(labeled(), { nodeStyle: () => ({ size: 10, color: '#000000' }) })
+  const [dotNode] = dot.view.getNodes()
+  const beside = await inkedRight(dot.container, dotNode, 12, 60)
+  expect(beside).toBe(0) // the label is below, not beside
+
+  const box = await mounted(labeled(), { nodeStyle: () => ({ size: 3, color: '#000000', template: 'box' }) })
+  const [boxNode] = box.view.getNodes()
+  expect(await inkedRight(box.container, boxNode, 12, 60)).toBeGreaterThan(0) // the label's text and its box
+})
+
+test('an app can draw nodes its own way with nodeTemplates', async () => {
+  const graph = labeled()
+  const { container, view } = await mounted(graph, {
+    nodeStyle: () => ({ size: 10, color: '#000000' }),
+    nodeTemplates: { default: () => ({ labelPosition: 'right' }) },
+  })
+  container.focus()
+  await userEvent.keyboard('++') // labels are hidden at the starting zoom
+  await redrawn()
+  graph.setNodeAttribute('a', 'size', 3) // asks for a fresh frame
+  expect(await inkedRight(container, view.getNodes()[0], 12, 60)).toBeGreaterThan(0)
+})
+
+test('hovering a node fades it to the highlight color, and does not outline it and its label', async () => {
+  const { container, view } = await mounted(labeled(), {
+    nodeStyle: () => ({ size: 10, color: '#00ff00' }),
+    theme: { highlightColor: '#ff00ff' },
+  })
+  const [{ x, y }] = view.getNodes()
+  await userEvent.hover(container, { position: { x, y } })
+  // Not at once, but within a moment.
+  expect(view.getNodes()[0].color).not.toBe('#ff00ff')
+  await expect.poll(() => view.getNodes()[0].color).toBe('#ff00ff')
+  // Sigma's own hover draws a shadowed box around the node and its label. The label is below, so nothing is to the right.
+  expect(await inkedRight(container, { x, y }, 14, 40)).toBe(0)
+  const shadow = await snapshot(container)
+  expect(alphaAt(shadow, { x: x + 16, y })).toBe(0)
+})
+
+test('labels fade in with zoom instead of appearing at once', async () => {
+  const graph = labeled()
+  const { container, view } = await mounted(graph, { nodeStyle: () => ({ size: 3, color: '#000000' }) })
+  container.focus()
+  // The label is below the node, so its ink is in the box under it.
+  const ink = async () => {
+    await redrawn()
+    graph.setNodeAttribute('a', 'size', 3) // asks for a fresh frame
+    const [node] = view.getNodes()
+    const painted = await snapshot(container)
+    let inked = 0
+    for (let dx = -40; dx < 40; dx++) {
+      for (let dy = 8; dy < 40; dy++) inked += painted.getImageData(Math.round(node.x + dx), Math.round(node.y + dy), 1, 1).data[3]
+    }
+    return inked
+  }
+  const far = await ink() // ratio 1
+  await userEvent.keyboard('++') // 0.44
+  const middle = await ink()
+  await userEvent.keyboard('++') // 0.2
+  const near = await ink()
+  expect(far).toBe(0)
+  expect(middle).toBeGreaterThan(0)
+  expect(near).toBeGreaterThan(middle)
+})
+
+test('a box node is filled in the theme background', async () => {
+  const graph = labeled()
+  const { container, view } = await mounted(graph, {
+    nodeStyle: () => ({ size: 3, color: '#000000', template: 'box' }),
+    theme: { backgroundColor: '#ff0000' },
+  })
+  await redrawn()
+  graph.setNodeAttribute('a', 'size', 3) // asks for a fresh frame
+  const [{ x, y }] = view.getNodes()
+  const painted = await snapshot(container)
+  let red = 0
+  for (let dx = -60; dx < 60; dx++) {
+    const [r, g, b, a] = painted.getImageData(Math.round(x + dx), Math.round(y), 1, 1).data
+    if (r > 200 && g < 60 && b < 60 && a > 200) red++
+  }
+  expect(red).toBeGreaterThan(0)
 })

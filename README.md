@@ -43,6 +43,15 @@ await layoutOrganic(graph);
 
 An `edgeStyle` rule can also return `dash`, so that kinds of edge differ by more than color or width: `true` for a 6px dash and 4px gap, or `[dash, gap]` in pixels. Dimming and hover keep it.
 
+A `nodeStyle` rule can return `template`, the name of a node template, which sets how the node is drawn. Nodes are drawn as in Obsidian's graph, a dot with its label below, unless a template says otherwise. `box` is built in, and draws the label in a box edged in the node's color. Pass `nodeTemplates` to `mount` to add your own, or to replace `default`: each is a function from the node's color and the theme's `backgroundColor` to Sigma's node display fields, such as `labelPosition` and `backdropVisibility`.
+
+```ts
+mount(element, graph, {
+  nodeStyle: ({ kind }) => ({ template: kind === 'service' ? 'box' : undefined }),
+  nodeTemplates: { default: () => ({ labelPosition: 'right' }) },
+})
+```
+
 ### Hierarchical layout
 
 To place nodes in layers following edge direction, instead of `layoutOrganic`:

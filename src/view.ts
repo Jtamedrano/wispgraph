@@ -1,7 +1,19 @@
 import type { AbstractGraph } from 'graphology-types'
 import { neighborhood, type NodePredicate } from './graph-queries.js'
 import { prefersReducedMotion } from './reduced-motion.js'
-import { dashLengths, defaultTheme, edgeLook, nodeLook, type StyleRule, type Theme } from './view-style.js'
+import {
+  dashLengths,
+  defaultTheme,
+  edgeLook,
+  labelOpacity,
+  nodeLook,
+  nodeTemplates as builtInTemplates,
+  templateLook,
+  mixRgba,
+  type NodeTemplates,
+  type StyleRule,
+  type Theme,
+} from './view-style.js'
 
 export interface DrawnItem {
   id: string
@@ -66,7 +78,13 @@ export interface View {
 export interface ViewOptions {
   nodeStyle?: StyleRule
   edgeStyle?: StyleRule
-  /** Colors for dimmed, hovered, and selected items, which are drawn over the style rules. */
+  /**
+   * How nodes are drawn, by name. A node style rule's `template` picks one, and a node that names none gets `default`.
+   * Added to the built-in templates `default`, a dot with its label below as in Obsidian, and `box`, the label in a box;
+   * a template of the same name replaces a built-in.
+   */
+  nodeTemplates?: NodeTemplates
+  /** Colors for dimmed, hovered, and selected items, which are drawn over the style rules, and the background boxes are filled to match. */
   theme?: Partial<Theme>
   /** What screen readers call the view. Default "Graph". */
   label?: string
@@ -82,6 +100,8 @@ const pans: Record<string, [x: number, y: number]> = {
 const ZOOM_STEP = 1.5
 // A dash this long, in pixels, outlasts any edge on screen, so the edge is solid.
 const SOLID_DASH = 1e6
+// How long a hovered node takes to change color, in milliseconds.
+const HOVER_FADE = 150
 
 /**
  * Draws `graph` into `container`, which must have a width and a height, and redraws as the graph changes.
@@ -93,8 +113,10 @@ const SOLID_DASH = 1e6
 export async function mount(container: HTMLElement, graph: AbstractGraph, options: ViewOptions = {}): Promise<View> {
   const { nodeStyle, edgeStyle, label = 'Graph' } = options
   const theme = { ...defaultTheme, ...options.theme }
+  const templates = { ...builtInTemplates, ...options.nodeTemplates }
   const { Sigma } = await import('sigma')
   const { layerDashed } = await import('sigma/rendering')
+  const { colorToArray } = await import('sigma/utils')
 
   let filtering: { predicate: NodePredicate; mode: FilterMode } | undefined
   const rejects = (id: string) => !!filtering && !filtering.predicate(graph.getNodeAttributes(id), id)
@@ -105,6 +127,10 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   let inFocus: Set<string> | undefined
   const isDimmed = (id: string) => (filtering?.mode === 'dim' && rejects(id)) || (!!inFocus && !inFocus.has(id))
   const visibility = (hidden: boolean) => (hidden ? ('hidden' as const) : ('visible' as const))
+  // How far each node is toward its hover color, 0 to 1, while it fades in or out. Sigma's own hover state snaps.
+  // How opaque the labels of ordinary nodes are, which follows the camera's zoom.
+  let labelFade = labelOpacity(1)
+  const hoverFade = new Map<string, { amount: number; target: 0 | 1 }>()
   const sigma = new Sigma(graph, container, {
     primitives: {
       edges: {
@@ -124,13 +150,34 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     // Sigma's 1.7px floor on edge width would draw light edge weights all alike.
     settings: { itemSizesReference: 'screen', minEdgeThickness: 0.5 },
     // Sigma tracks hover and selection (`isHighlighted`) itself; dimming is ours.
-    nodeReducer: (id, data, attributes, state) => ({
-      // Sigma throws on a node without a position; stack those at the origin until a layout places them.
-      x: data.x ?? 0,
-      y: data.y ?? 0,
-      ...nodeLook(nodeStyle?.(attributes), { ...state, isDimmed: isDimmed(id) }, theme),
-      visibility: visibility(isHidden(id)),
-    }),
+    nodeReducer: (id, data, attributes, state) => {
+      const { template, ...style } = nodeStyle?.(attributes) ?? {}
+      const itemState = { ...state, isDimmed: isDimmed(id) }
+      const look = nodeLook(style, itemState, theme)
+      const fade = hoverFade.get(id)
+      if (!state.isHighlighted && (fade || state.isHovered)) {
+        // Selection keeps its color. Otherwise blend from the color the node has when not hovered.
+        const resting = nodeLook(style, { ...itemState, isHovered: false }, theme).color ?? data.color
+        const amount = fade?.amount ?? 0
+        look.color =
+          amount === 0 ? resting : amount === 1 ? theme.highlightColor : mixRgba(colorToArray(resting), colorToArray(theme.highlightColor), amount)
+      }
+      const drawn = {
+        // Sigma throws on a node without a position; stack those at the origin until a layout places them.
+        x: data.x ?? 0,
+        y: data.y ?? 0,
+        // Under the look, so that hover, selection, and dimming win.
+        ...templateLook(templates, template, { color: look.color ?? data.color, backgroundColor: theme.backgroundColor }),
+        ...look,
+        visibility: visibility(isHidden(id)),
+      }
+      // Sigma shows or hides a label at once, by node size and room. So a label that is not otherwise shown is always
+      // drawn, and fades with zoom.
+      if (drawn.labelVisibility) return drawn
+      if (!labelFade) return { ...drawn, labelVisibility: 'hidden' as const }
+      const [red, green, blue] = colorToArray(data.labelColor)
+      return { ...drawn, labelVisibility: 'visible' as const, labelColor: mixRgba([red, green, blue, 0], colorToArray(data.labelColor), labelFade) }
+    },
     edgeReducer: (id, _, attributes, state) => {
       const isDimmedEdge = graph.extremities(id).some(isDimmed)
       const { dash, ...look } = edgeLook(edgeStyle?.(attributes), { ...state, isDimmed: isDimmedEdge }, theme)
@@ -293,12 +340,62 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     hovered = id === null ? undefined : { name, id, originalEvent }
     emit(name, { id, originalEvent })
   }
-  sigma.on('enterNode', ({ node, event }) => hover('nodeHover', node, event.original))
+  // Moves a node's hover color toward `target`. Redraws only the nodes fading, a frame at a time.
+  let fadeFrame = 0
+  let fadeLast = 0
+  const redrawNodes = (nodes: string[]) => {
+    // A hidden node is not drawn, and Sigma cannot repaint it.
+    const present = nodes.filter(isShown)
+    if (!present.length) return
+    try {
+      sigma.refresh({ partialGraph: { nodes: present }, skipIndexation: true })
+    } catch {
+      // ponytail: Sigma throws for a node not yet drawn, as before the first frame. A full refresh is slow but rare.
+      sigma.refresh()
+    }
+  }
+  const fadeTick = (now: number) => {
+    fadeFrame = 0
+    if (destroyed) return
+    const step = (now - fadeLast) / HOVER_FADE
+    fadeLast = now
+    const moving: string[] = []
+    for (const [id, fade] of hoverFade) {
+      if (!isShown(id)) hoverFade.delete(id)
+      if (fade.amount === fade.target) continue
+      fade.amount = Math.min(1, Math.max(0, fade.amount + (fade.target ? step : -step)))
+      moving.push(id)
+      if (fade.amount === 0) hoverFade.delete(id)
+    }
+    redrawNodes(moving)
+    if ([...hoverFade.values()].some(({ amount, target }) => amount !== target)) fadeFrame = requestAnimationFrame(fadeTick)
+  }
+  const fadeNode = (id: string, target: 0 | 1) => {
+    if (destroyed) return
+    if (prefersReducedMotion()) {
+      if (target) hoverFade.set(id, { amount: 1, target })
+      else hoverFade.delete(id)
+      redrawNodes([id])
+      return
+    }
+    hoverFade.set(id, { amount: hoverFade.get(id)?.amount ?? 0, target })
+    if (!fadeFrame) {
+      fadeLast = performance.now()
+      fadeFrame = requestAnimationFrame(fadeTick)
+    }
+  }
+  sigma.on('enterNode', ({ node, event }) => {
+    fadeNode(node, 1)
+    hover('nodeHover', node, event.original)
+  })
   // Sigma may report a leave for an item whose leave `forgetGone` already reported.
   const leave = (name: 'nodeHover' | 'edgeHover', originalEvent: OriginalEvent) => {
     if (hovered?.name === name) hover(name, null, originalEvent)
   }
-  sigma.on('leaveNode', ({ event }) => leave('nodeHover', event.original))
+  sigma.on('leaveNode', ({ node, event }) => {
+    fadeNode(node, 0)
+    leave('nodeHover', event.original)
+  })
   sigma.on('enterEdge', ({ edge, event }) => hover('edgeHover', edge, event.original))
   sigma.on('leaveEdge', ({ event }) => leave('edgeHover', event.original))
 
@@ -327,7 +424,15 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   }
   const changes = [...removals, 'nodeAdded', 'edgeAdded', 'nodeAttributesUpdated', 'eachNodeAttributesUpdated'] as const
   for (const change of changes) graph.on(change, scheduleRedraw)
-  sigma.getCamera().on('updated', ({ x, y, ratio, angle }) => emit('cameraChange', { x, y, ratio, angle }))
+  sigma.getCamera().on('updated', ({ x, y, ratio, angle }) => {
+    // Redraws the nodes only as the labels move a tenth.
+    const opacity = labelOpacity(ratio)
+    if (opacity !== labelFade) {
+      labelFade = opacity
+      redrawNodes(graph.nodes())
+    }
+    emit('cameraChange', { x, y, ratio, angle })
+  })
 
   return {
     on(name, handler) {
@@ -375,6 +480,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
     destroy: () => {
       if (destroyed) return // the container may hold a newer view by now
       destroyed = true
+      cancelAnimationFrame(fadeFrame)
       container.removeEventListener('keydown', onKeyDown)
       for (const [name, value] of attributesBefore) {
         if (value === null) container.removeAttribute(name)

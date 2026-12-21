@@ -14,7 +14,7 @@ export default defineConfig({
       },
       {
         // Pre-bundled up front, so Vite does not reload a test midway on a cold cache.
-        optimizeDeps: { include: ['graphology', 'graphology-layout-forceatlas2', 'graphology-layout-forceatlas2/worker.js', 'sigma', 'sigma/rendering', 'elkjs/lib/elk-api.js', 'elkjs/lib/elk.bundled.js', 'elkjs/lib/elk-worker.min.js'] },
+        optimizeDeps: { include: ['graphology', 'graphology-layout-forceatlas2', 'graphology-layout-forceatlas2/worker.js', 'sigma', 'sigma/rendering', 'sigma/utils', 'elkjs/lib/elk-api.js', 'elkjs/lib/elk.bundled.js', 'elkjs/lib/elk-worker.min.js'] },
         test: {
           name: 'browser',
           include: [browserTests],

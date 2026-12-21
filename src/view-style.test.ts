@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { dashLengths, defaultTheme, edgeLook, nodeLook } from './view-style.js'
+import { dashLengths, defaultTheme, edgeLook, nodeLook, labelOpacity, mixRgba, nodeTemplates, templateLook } from './view-style.js'
 
-const theme = { dimColor: 'dim', highlightColor: 'hover', selectionColor: 'selected' }
+const theme = { backgroundColor: 'background', dimColor: 'dim', highlightColor: 'hover', selectionColor: 'selected' }
 const none = { isHovered: false, isHighlighted: false, isDimmed: false }
 const rule = { color: 'rule', size: 7 }
 
@@ -87,4 +87,53 @@ test('a pattern with no dash or no gap is solid', () => {
   for (const pattern of [[0, 4], [6, 0], [-1, 4], [6, NaN]] as [number, number][]) {
     expect(dashLengths(pattern)).toBeUndefined()
   }
+})
+
+test('a node with no template is drawn the Obsidian way: a dot with its label below', () => {
+  expect(templateLook(nodeTemplates, undefined, { color: '#123456', backgroundColor: '#fff' })).toMatchObject({ labelPosition: 'below' })
+})
+
+test('a node with an unknown template is drawn the default way', () => {
+  expect(templateLook(nodeTemplates, 'nope', { color: '#123456', backgroundColor: '#fff' })).toEqual(templateLook(nodeTemplates, undefined, { color: '#123456', backgroundColor: '#fff' }))
+})
+
+test('the box template draws the label inside a box edged in the node color', () => {
+  expect(templateLook(nodeTemplates, 'box', { color: '#123456', backgroundColor: '#fff' })).toMatchObject({
+    labelPosition: 'over',
+    backdropVisibility: 'visible',
+    backdropArea: 'label',
+    backdropBorderColor: '#123456',
+  })
+})
+
+test('the box template is filled in the theme background', () => {
+  expect(templateLook(nodeTemplates, 'box', { color: 'c', backgroundColor: '#111111' })).toMatchObject({ backdropColor: '#111111' })
+})
+
+test('an app can add a template, and replace the default one', () => {
+  const templates = { ...nodeTemplates, wide: () => ({ labelSize: 20 }), default: () => ({ labelPosition: 'right' as const }) }
+  expect(templateLook(templates, 'wide', { color: 'c', backgroundColor: 'b' })).toEqual({ labelSize: 20 })
+  expect(templateLook(templates, undefined, { color: 'c', backgroundColor: 'b' })).toEqual({ labelPosition: 'right' })
+})
+
+test('mixRgba blends two colors, and returns each end exactly', () => {
+  const black: [number, number, number, number] = [0, 0, 0, 255]
+  const white: [number, number, number, number] = [255, 255, 255, 255]
+  expect(mixRgba(black, white, 0.5)).toBe('rgba(128, 128, 128, 1)')
+  expect(mixRgba(black, white, 0)).toBe('rgba(0, 0, 0, 1)')
+  expect(mixRgba(black, white, 1)).toBe('rgba(255, 255, 255, 1)')
+})
+
+test('hovering a node does not back it with a box, unless its template does', () => {
+  expect(nodeLook(rule, { ...none, isHovered: true }, theme)).not.toHaveProperty('backdropVisibility')
+  expect(templateLook(nodeTemplates, undefined, { color: 'c', backgroundColor: 'b' })).toMatchObject({ backdropVisibility: 'hidden' })
+})
+
+test('labels fade in as the camera zooms in: none at the starting zoom, all at 0.4 and below, in tenths', () => {
+  expect(labelOpacity(2)).toBe(0)
+  expect(labelOpacity(1)).toBe(0)
+  expect(labelOpacity(0.7)).toBe(0.5)
+  expect(labelOpacity(0.4)).toBe(1)
+  expect(labelOpacity(0.1)).toBe(1)
+  expect(labelOpacity(0.69)).toBe(0.5) // a step of a tenth, so that the view redraws ten times at most
 })

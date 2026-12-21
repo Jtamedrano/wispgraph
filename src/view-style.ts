@@ -1,4 +1,5 @@
 import type { Attributes } from 'graphology-types'
+import type { NodeDisplayData } from 'sigma/types'
 
 /** What a style rule may change. A value left out or `undefined` keeps the default. */
 export interface Style {
@@ -10,6 +11,8 @@ export interface Style {
    * `[dash, gap]` sets both lengths in pixels, and a pattern with a length that is not above 0 draws solid. Dimming and hover keep it. Ignored on nodes.
    */
   dash?: boolean | [dash: number, gap: number]
+  /** The name of the node template that draws a node, from the view's `nodeTemplates`. Unknown or left out, the `default` one. Ignored on edges. */
+  template?: string
 }
 
 /** A dash style as lengths in pixels, or `undefined` for a solid line. */
@@ -32,6 +35,8 @@ function withoutUndefined(style: Style = {}): Style {
 }
 
 export interface Theme {
+  /** What a view's background is, so that anything filled to match it, such as a `box` node, does. Default white. */
+  backgroundColor: string
   dimColor: string
   highlightColor: string
   selectionColor: string
@@ -39,6 +44,7 @@ export interface Theme {
 
 // `selectionColor` and `highlightColor` need 3:1 contrast against a white background.
 export const defaultTheme: Theme = {
+  backgroundColor: '#ffffff',
   dimColor: '#e5e7eb',
   highlightColor: '#1d4ed8',
   selectionColor: '#c2410c',
@@ -81,4 +87,59 @@ export function edgeLook(style: Style | undefined, { isHovered, isDimmed }: Item
     ...(isDimmed && { color: theme.dimColor }),
     ...(isHovered && { color: theme.highlightColor }),
   }
+}
+
+/** What a template reads: the node's color once hover, selection, and dimming are applied, and the theme's background. */
+export interface NodeTemplateInput {
+  color: string
+  /** The theme's `backgroundColor`. */
+  backgroundColor: string
+}
+
+/**
+ * How a node is drawn, as the Sigma display fields that place its label and back it. An app supplies these as the view's
+ * `nodeTemplates`, and a style rule picks one by name. Drawn under hover, selection, and dimming.
+ */
+export type NodeTemplate = (node: NodeTemplateInput) => Partial<NodeDisplayData>
+
+/**
+ * The built-in templates. `default`, which every node without a template gets, is Obsidian's: a dot with its label below.
+ * `box` draws the label in a box edged in the node's color. Sigma has no wrapping, so a long label makes a long box.
+ */
+export type NodeTemplates = Record<string, NodeTemplate>
+
+export const nodeTemplates: NodeTemplates = {
+  // Sigma backs a hovered node and its label with a shadowed box unless told not to.
+  default: () => ({ labelPosition: 'below', backdropVisibility: 'hidden' }),
+  box: ({ color, backgroundColor }) => ({
+    labelPosition: 'over',
+    labelVisibility: 'visible', // however small the node: its label is what is drawn
+    backdropVisibility: 'visible',
+    backdropArea: 'label',
+    backdropColor: backgroundColor,
+    backdropBorderColor: color,
+    backdropBorderWidth: 1.5,
+    backdropShadowBlur: 0,
+    backdropCornerRadius: 4,
+    backdropLabelPadding: 6,
+  }),
+}
+
+/** The display fields of the template `name`, else of `default`. `templates` must have a `default`, as the view's do. */
+export function templateLook(templates: NodeTemplates, name: string | undefined, node: NodeTemplateInput) {
+  const template = name !== undefined && Object.hasOwn(templates, name) ? templates[name] : templates.default
+  return template(node)
+}
+
+export type Rgba = [red: number, green: number, blue: number, alpha: number]
+
+/** `from` to `to`, `amount` of the way, as a CSS color. Channels are 0 to 255, as Sigma's `colorToArray` gives them. */
+export function mixRgba(from: Rgba, to: Rgba, amount: number) {
+  const [r, g, b, a] = from.map((channel, i) => channel + (to[i] - channel) * amount)
+  return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a / 255})`
+}
+
+/** How opaque the labels of nodes that are not hovered or selected are at a camera `ratio`, in tenths: 0 at 1 and up (the starting zoom), 1 at 0.4 and down. */
+export function labelOpacity(ratio: number) {
+  return Math.round(Math.min(1, Math.max(0, (1 - ratio) / 0.6)) * 10) / 10
 }
