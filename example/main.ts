@@ -12,6 +12,8 @@ const dataset = $<HTMLSelectElement>('dataset')
 const layout = $<HTMLSelectElement>('layout')
 const style = $<HTMLSelectElement>('style')
 const pause = $<HTMLButtonElement>('pause')
+const forces = $<HTMLDetailsElement>('forces')
+const forceForm = forces.querySelector('form')!
 const status = $('status')
 const search = $<HTMLFormElement>('search')
 const query = $<HTMLInputElement>('query')
@@ -74,6 +76,28 @@ let running = false
 // ponytail: stops after this long, as the layout takes a duration and not "until told". Play starts it again.
 const LIVE = 10 * 60 * 1000
 
+// ForceAtlas2 settings off the Forces panel: sliders are numbers, checkboxes flags.
+function forceSettings() {
+  const settings: Record<string, number | boolean> = {}
+  for (const input of forceForm.querySelectorAll('input')) {
+    settings[input.name] = input.type === 'checkbox' ? input.checked : Number(input.value)
+  }
+  return settings
+}
+const showForces = () => {
+  for (const input of forceForm.querySelectorAll<HTMLInputElement>('input[type="range"]')) {
+    input.closest('label')!.querySelector('output')!.value = input.value
+  }
+}
+let restart: ReturnType<typeof setTimeout>
+forceForm.addEventListener('input', () => {
+  showForces()
+  clearTimeout(restart)
+  restart = setTimeout(() => layout.value === 'organic' && runLayout(), 150) // one restart per drag, not per tick
+})
+// `reset` fires before the controls are put back, so look a tick later.
+forceForm.addEventListener('reset', () => setTimeout(() => forceForm.dispatchEvent(new Event('input')), 0))
+
 /** Returns how long the layout took in milliseconds, or nothing if it did not finish. */
 async function runLayout() {
   run?.abort()
@@ -88,7 +112,7 @@ async function runLayout() {
   let outcome: string
   let took: number | undefined
   try {
-    await (name === 'organic' ? layoutOrganic(graph, { signal, duration: benchDataset === null ? LIVE : undefined }) : layoutHierarchical(graph, { signal, advanced }))
+    await (name === 'organic' ? layoutOrganic(graph, { signal, ...(benchDataset === null && { duration: LIVE, advanced: forceSettings() }) }) : layoutHierarchical(graph, { signal, advanced }))
     took = performance.now() - started
     outcome = `finished in ${(took / 1000).toFixed(1)} s`
   } catch (error) {
@@ -108,6 +132,10 @@ async function load() {
   run?.abort()
   run = undefined // so that the aborted run does not report itself
   view?.destroy()
+  // ForceAtlas2's own damping for a graph this big, which its settings infer; the other defaults are the panel's.
+  const damping = forceForm.elements.namedItem('slowDown') as HTMLInputElement
+  damping.defaultValue = damping.value = (1 + Math.log(dataset.value === 'sigma' ? sigmaModules.nodes.length : Number(dataset.value))).toFixed(1)
+  showForces()
   // `as`, because the types of imported JSON widen "directed" to `string`.
   graph = dataset.value === 'sigma' ? DirectedGraph.from(sigmaModules as SerializedGraph) : toGraph(generate(Number(dataset.value)))
   names.replaceChildren(...graph.mapNodes((id, attributes) => new Option(nodeName(attributes, id))))
@@ -134,7 +162,10 @@ let loading = Promise.resolve()
 const queueLoad = () => (loading = loading.then(load, load))
 
 dataset.addEventListener('change', queueLoad)
-layout.addEventListener('change', () => runLayout())
+layout.addEventListener('change', () => {
+  forces.hidden = layout.value !== 'organic'
+  runLayout()
+})
 // With no filter set, this only redraws.
 style.addEventListener('change', () => view?.clearFilter())
 pause.addEventListener('click', () => (running ? run?.abort() : runLayout()))
