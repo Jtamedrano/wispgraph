@@ -81,3 +81,10 @@ test('an edge with no dash, or false, is solid', () => {
   expect(dashLengths(undefined)).toBeUndefined()
   expect(dashLengths(false)).toBeUndefined()
 })
+
+// The shader reads a length of 0 as "use the default", so a pattern with no dash or no gap would draw wrongly.
+test('a pattern with no dash or no gap is solid', () => {
+  for (const pattern of [[0, 4], [6, 0], [-1, 4], [6, NaN]] as [number, number][]) {
+    expect(dashLengths(pattern)).toBeUndefined()
+  }
+})
