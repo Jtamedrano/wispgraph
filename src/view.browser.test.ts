@@ -196,14 +196,17 @@ test('zooming, panning and selecting do not restyle the rest of the graph', asyn
   const { container, view } = await mounted(fixture(), { nodeStyle: count, edgeStyle: count })
   let ratio = 1
   view.on('cameraChange', (camera) => (ratio = camera.ratio))
+  container.focus()
+  // Labels fade in between ratios of 1.5 and 0.5, and the nodes are restyled as they do. Out here they are not.
+  await userEvent.keyboard('--')
   await redrawn()
   styled = 0
 
-  container.focus()
-  await userEvent.keyboard('+')
-  await userEvent.dragAndDrop(container, container, { targetPosition: { x: 42, y: 2 }, steps: 5 })
+  await userEvent.keyboard('-')
+  // Along the top, clear of the nodes: a node under the pointer fades to its hover color.
+  await userEvent.dragAndDrop(container, container, { sourcePosition: { x: 2, y: 2 }, targetPosition: { x: 42, y: 2 }, steps: 5 })
   await redrawn()
-  expect(ratio).toBeLessThan(1)
+  expect(ratio).toBeGreaterThan(2)
   expect(styled).toBe(0)
 
   view.select(['a'])
@@ -457,7 +460,7 @@ test('selecting on a destroyed view does nothing', async () => {
 async function inkedRight(container: HTMLElement, { x, y }: { x: number; y: number }, from: number, to: number) {
   const painted = await snapshot(container)
   let inked = 0
-  for (let at = from; at < to; at++) if (alphaAt(painted, { x: x + at, y }) > 128) inked++
+  for (let at = from; at < to; at++) if (alphaAt(painted, { x: x + at, y }) > 40) inked++
   return inked
 }
 
@@ -497,4 +500,31 @@ test('hovering a node fades it to the highlight color, and does not outline it a
   expect(await inkedRight(container, { x, y }, 14, 40)).toBe(0)
   const shadow = await snapshot(container)
   expect(alphaAt(shadow, { x: x + 16, y })).toBe(0)
+})
+
+test('labels fade in with zoom instead of appearing at once', async () => {
+  const graph = labeled()
+  const { container, view } = await mounted(graph, { nodeStyle: () => ({ size: 3, color: '#000000' }) })
+  container.focus()
+  // The label is below the node, so its ink is in the box under it.
+  const ink = async () => {
+    await redrawn()
+    graph.setNodeAttribute('a', 'size', 3) // asks for a fresh frame
+    const [node] = view.getNodes()
+    const painted = await snapshot(container)
+    let inked = 0
+    for (let dx = -40; dx < 40; dx++) {
+      for (let dy = 8; dy < 40; dy++) inked += painted.getImageData(Math.round(node.x + dx), Math.round(node.y + dy), 1, 1).data[3]
+    }
+    return inked
+  }
+  await userEvent.keyboard('-') // ratio 1.5
+  const far = await ink()
+  await userEvent.keyboard('++') // 0.67
+  const middle = await ink()
+  await userEvent.keyboard('++') // 0.3
+  const near = await ink()
+  expect(far).toBe(0)
+  expect(middle).toBeGreaterThan(0)
+  expect(near).toBeGreaterThan(middle)
 })

@@ -133,3 +133,8 @@ export function mixRgba(from: Rgba, to: Rgba, amount: number) {
   const [r, g, b, a] = from.map((channel, i) => channel + (to[i] - channel) * amount)
   return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a / 255})`
 }
+
+/** How opaque the labels of nodes that are not hovered or selected are at a camera `ratio`, in tenths: 0 at 1.5 and up, 1 at 0.5 and down. */
+export function labelOpacity(ratio: number) {
+  return Math.round(Math.min(1, Math.max(0, 1.5 - ratio)) * 10) / 10
+}

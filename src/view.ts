@@ -5,6 +5,7 @@ import {
   dashLengths,
   defaultTheme,
   edgeLook,
+  labelOpacity,
   nodeLook,
   nodeTemplates as builtInTemplates,
   templateLook,
@@ -127,6 +128,8 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const isDimmed = (id: string) => (filtering?.mode === 'dim' && rejects(id)) || (!!inFocus && !inFocus.has(id))
   const visibility = (hidden: boolean) => (hidden ? ('hidden' as const) : ('visible' as const))
   // How far each node is toward its hover color, 0 to 1, while it fades in or out. Sigma's own hover state snaps.
+  // How opaque the labels of ordinary nodes are, which follows the camera's zoom.
+  let labelFade = labelOpacity(1)
   const hoverFade = new Map<string, { amount: number; target: 0 | 1 }>()
   const sigma = new Sigma(graph, container, {
     primitives: {
@@ -159,7 +162,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
         look.color =
           amount === 0 ? resting : amount === 1 ? theme.highlightColor : mixRgba(colorToArray(resting), colorToArray(theme.highlightColor), amount)
       }
-      return {
+      const drawn = {
         // Sigma throws on a node without a position; stack those at the origin until a layout places them.
         x: data.x ?? 0,
         y: data.y ?? 0,
@@ -168,6 +171,12 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
         ...look,
         visibility: visibility(isHidden(id)),
       }
+      // Sigma shows or hides a label at once, by node size and room. So a label that is not otherwise shown is always
+      // drawn, and fades with zoom.
+      if (drawn.labelVisibility) return drawn
+      if (!labelFade) return { ...drawn, labelVisibility: 'hidden' as const }
+      const [red, green, blue] = colorToArray(data.labelColor)
+      return { ...drawn, labelVisibility: 'visible' as const, labelColor: mixRgba([red, green, blue, 0], colorToArray(data.labelColor), labelFade) }
     },
     edgeReducer: (id, _, attributes, state) => {
       const isDimmedEdge = graph.extremities(id).some(isDimmed)
@@ -415,7 +424,15 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   }
   const changes = [...removals, 'nodeAdded', 'edgeAdded', 'nodeAttributesUpdated', 'eachNodeAttributesUpdated'] as const
   for (const change of changes) graph.on(change, scheduleRedraw)
-  sigma.getCamera().on('updated', ({ x, y, ratio, angle }) => emit('cameraChange', { x, y, ratio, angle }))
+  sigma.getCamera().on('updated', ({ x, y, ratio, angle }) => {
+    // Redraws the nodes only as the labels move a tenth.
+    const opacity = labelOpacity(ratio)
+    if (opacity !== labelFade) {
+      labelFade = opacity
+      redrawNodes(graph.nodes())
+    }
+    emit('cameraChange', { x, y, ratio, angle })
+  })
 
   return {
     on(name, handler) {
