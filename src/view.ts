@@ -1,7 +1,7 @@
 import type { AbstractGraph } from 'graphology-types'
 import { neighborhood, type NodePredicate } from './graph-queries.js'
 import { prefersReducedMotion } from './reduced-motion.js'
-import { defaultTheme, edgeLook, nodeLook, type StyleRule, type Theme } from './view-style.js'
+import { dashLengths, defaultTheme, edgeLook, nodeLook, type StyleRule, type Theme } from './view-style.js'
 
 export interface DrawnItem {
   id: string
@@ -80,6 +80,8 @@ const pans: Record<string, [x: number, y: number]> = {
   ArrowDown: [0, 50],
 }
 const ZOOM_STEP = 1.5
+// A dash this long, in pixels, outlasts any edge on screen, so the edge is solid.
+const SOLID = 1e6
 
 /**
  * Draws `graph` into `container`, which must have a width and a height, and redraws as the graph changes.
@@ -92,6 +94,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const { nodeStyle, edgeStyle, label = 'Graph' } = options
   const theme = { ...defaultTheme, ...options.theme }
   const { Sigma } = await import('sigma')
+  const { layerDashed } = await import('sigma/rendering')
 
   let filtering: { predicate: NodePredicate; mode: FilterMode } | undefined
   const rejects = (id: string) => !!filtering && !filtering.predicate(graph.getNodeAttributes(id), id)
@@ -103,6 +106,13 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const isDimmed = (id: string) => (filtering?.mode === 'dim' && rejects(id)) || (!!inFocus && !inFocus.has(id))
   const visibility = (hidden: boolean) => (hidden ? ('hidden' as const) : ('visible' as const))
   const sigma = new Sigma(graph, container, {
+    primitives: {
+      edges: {
+        variables: { dashSize: { type: 'number', default: SOLID }, gapSize: { type: 'number', default: 1 } },
+        // The one layer draws every edge: a solid edge is one dash longer than any screen, and the pattern starts at the source so its gap is never reached.
+        layers: [layerDashed({ align: 0, dashSize: { attribute: 'dashSize', mode: 'pixels' }, gapSize: { attribute: 'gapSize', mode: 'pixels' } })],
+      },
+    },
     // Sigma's default reads sizes in graph units, so their look would change with a layout's scale.
     // Sigma's 1.7px floor on edge width would draw light edge weights all alike.
     settings: { itemSizesReference: 'screen', minEdgeThickness: 0.5 },
@@ -115,8 +125,11 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
       visibility: visibility(isHidden(id)),
     }),
     edgeReducer: (id, _, attributes, state) => {
+      const { dash, ...look } = edgeLook(edgeStyle?.(attributes), { ...state, isDimmed: graph.extremities(id).some(isDimmed) }, theme)
+      const lengths = dashLengths(dash)
       return {
-        ...edgeLook(edgeStyle?.(attributes), { ...state, isDimmed: graph.extremities(id).some(isDimmed) }, theme),
+        ...look,
+        ...(lengths && { dashSize: lengths.dash, gapSize: lengths.gap }),
         visibility: visibility(isEdgeHidden(id)),
       }
     },

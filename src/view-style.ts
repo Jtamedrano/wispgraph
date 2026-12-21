@@ -5,6 +5,18 @@ export interface Style {
   color?: string
   /** A node's radius, or an edge's width, in pixels. Edges are drawn at least 0.5px wide. */
   size?: number
+  /**
+   * Draws an edge dashed, so that kinds of edge differ by more than color or width. `true` is a 6px dash and a 4px gap;
+   * `[dash, gap]` sets both lengths in pixels. Dimming and hover keep it. Ignored on nodes.
+   */
+  dash?: boolean | [dash: number, gap: number]
+}
+
+/** A dash style as lengths in pixels, or `undefined` for a solid line. */
+export function dashLengths(dash: Style['dash']) {
+  if (!dash) return undefined
+  const [length, gap] = dash === true ? [6, 4] : dash
+  return { dash: length, gap }
 }
 
 /**

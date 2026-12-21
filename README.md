@@ -41,6 +41,8 @@ view.on("nodeClick", ({ id }) => view.focusNeighborhood(id));
 await layoutOrganic(graph);
 ```
 
+An `edgeStyle` rule can also return `dash`, so that kinds of edge differ by more than color or width: `true` for a 6px dash and 4px gap, or `[dash, gap]` in pixels. Dimming and hover keep it.
+
 ### Hierarchical layout
 
 To place nodes in layers following edge direction, instead of `layoutOrganic`:
