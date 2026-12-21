@@ -107,9 +107,8 @@ async function load() {
   graph.updateEachNodeAttributes((id, attributes) => {
     const radius = Math.sqrt(i)
     const angle = i++ * 2.4
-    // A module's id is its path, so the sigma.js graph shows it. The data file keeps `kind` alone.
-    const label = dataset.value === 'sigma' ? id : undefined
-    return { ...attributes, label, x: radius * Math.cos(angle), y: radius * Math.sin(angle) }
+    // The data files keep `kind` alone: a module's id is its path, and the generated ones are `n12`. Both read as labels.
+    return { ...attributes, label: id, x: radius * Math.cos(angle), y: radius * Math.sin(angle) }
   })
   view = await mount($('view'), graph, {
     // Read on each redraw, so that switching style needs no new view.
