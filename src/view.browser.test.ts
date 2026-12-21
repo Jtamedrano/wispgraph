@@ -453,7 +453,7 @@ test('selecting on a destroyed view does nothing', async () => {
   expect(view.getSelection()).toEqual([])
 })
 
-// How many of the pixels along a horizontal line through the node, from its center out to `reach` pixels, are inked.
+// How many pixels on a horizontal line through the node, from `from` to `to` pixels right of its center, are inked.
 async function inkedRight(container: HTMLElement, { x, y }: { x: number; y: number }, from: number, to: number) {
   const painted = await snapshot(container)
   let inked = 0
@@ -461,10 +461,8 @@ async function inkedRight(container: HTMLElement, { x, y }: { x: number; y: numb
   return inked
 }
 
-const labeled = () => {
-  const graph = toGraph({ version: 1, nodes: [{ id: 'a', metadata: { x: 0, y: 0, label: 'A long node label' } }], edges: [] })
-  return graph
-}
+const labeled = () =>
+  toGraph({ version: 1, nodes: [{ id: 'a', metadata: { x: 0, y: 0, label: 'A long node label' } }], edges: [] })
 
 test('a node is a dot with its label below by default, and a box around its label with the box template', async () => {
   const dot = await mounted(labeled(), { nodeStyle: () => ({ size: 10, color: '#000000' }) })
@@ -483,4 +481,20 @@ test('an app can draw nodes its own way with nodeTemplates', async () => {
     nodeTemplates: { default: () => ({ labelPosition: 'right' }) },
   })
   expect(await inkedRight(container, view.getNodes()[0], 12, 60)).toBeGreaterThan(0)
+})
+
+test('hovering a node fades it to the highlight color, and does not outline it and its label', async () => {
+  const { container, view } = await mounted(labeled(), {
+    nodeStyle: () => ({ size: 10, color: '#00ff00' }),
+    theme: { highlightColor: '#ff00ff' },
+  })
+  const [{ x, y }] = view.getNodes()
+  await userEvent.hover(container, { position: { x, y } })
+  // Not at once, but within a moment.
+  expect(view.getNodes()[0].color).not.toBe('#ff00ff')
+  await expect.poll(() => view.getNodes()[0].color).toBe('#ff00ff')
+  // Sigma's own hover draws a shadowed box around the node and its label. The label is below, so nothing is to the right.
+  expect(await inkedRight(container, { x, y }, 14, 40)).toBe(0)
+  const shadow = await snapshot(container)
+  expect(alphaAt(shadow, { x: x + 16, y })).toBe(0)
 })

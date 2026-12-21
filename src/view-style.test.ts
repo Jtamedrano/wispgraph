@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { dashLengths, defaultTheme, edgeLook, nodeLook, nodeTemplates, templateLook } from './view-style.js'
+import { dashLengths, defaultTheme, edgeLook, nodeLook, mixRgba, nodeTemplates, templateLook } from './view-style.js'
 
 const theme = { dimColor: 'dim', highlightColor: 'hover', selectionColor: 'selected' }
 const none = { isHovered: false, isHighlighted: false, isDimmed: false }
@@ -110,4 +110,17 @@ test('an app can add a template, and replace the default one', () => {
   const templates = { ...nodeTemplates, wide: () => ({ labelSize: 20 }), default: () => ({ labelPosition: 'right' as const }) }
   expect(templateLook(templates, 'wide', { color: 'c' })).toEqual({ labelSize: 20 })
   expect(templateLook(templates, undefined, { color: 'c' })).toEqual({ labelPosition: 'right' })
+})
+
+test('mixRgba blends two colors, and returns each end exactly', () => {
+  const black: [number, number, number, number] = [0, 0, 0, 255]
+  const white: [number, number, number, number] = [255, 255, 255, 255]
+  expect(mixRgba(black, white, 0.5)).toBe('rgba(128, 128, 128, 1)')
+  expect(mixRgba(black, white, 0)).toBe('rgba(0, 0, 0, 1)')
+  expect(mixRgba(black, white, 1)).toBe('rgba(255, 255, 255, 1)')
+})
+
+test('hovering a node does not back it with a box, unless its template does', () => {
+  expect(nodeLook(rule, { ...none, isHovered: true }, theme)).not.toHaveProperty('backdropVisibility')
+  expect(templateLook(nodeTemplates, undefined, { color: 'c' })).toMatchObject({ backdropVisibility: 'hidden' })
 })

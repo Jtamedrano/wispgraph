@@ -101,8 +101,11 @@ export type NodeTemplate = (node: NodeTemplateInput) => Partial<NodeDisplayData>
  * The built-in templates. `default`, which every node without a template gets, is Obsidian's: a dot with its label below.
  * `box` draws the label in a box edged in the node's color. Sigma has no wrapping, so a long label makes a long box.
  */
-export const nodeTemplates: Record<string, NodeTemplate> = {
-  default: () => ({ labelPosition: 'below' }),
+export type NodeTemplates = Record<string, NodeTemplate>
+
+export const nodeTemplates: NodeTemplates = {
+  // Sigma backs a hovered node and its label with a shadowed box unless told not to.
+  default: () => ({ labelPosition: 'below', backdropVisibility: 'hidden' }),
   box: ({ color }) => ({
     labelPosition: 'over',
     labelVisibility: 'visible', // however small the node: its label is what is drawn
@@ -117,6 +120,16 @@ export const nodeTemplates: Record<string, NodeTemplate> = {
   }),
 }
 
-export function templateLook(templates: Record<string, NodeTemplate>, name: string | undefined, node: NodeTemplateInput) {
-  return (templates[name ?? ''] ?? templates.default ?? nodeTemplates.default)(node)
+/** The display fields of the template `name`, else of `default`. `templates` must have a `default`, as the view's do. */
+export function templateLook(templates: NodeTemplates, name: string | undefined, node: NodeTemplateInput) {
+  const template = name !== undefined && Object.hasOwn(templates, name) ? templates[name] : templates.default
+  return template(node)
+}
+
+export type Rgba = [red: number, green: number, blue: number, alpha: number]
+
+/** `from` to `to`, `amount` of the way, as a CSS color. Channels are 0 to 255, as Sigma's `colorToArray` gives them. */
+export function mixRgba(from: Rgba, to: Rgba, amount: number) {
+  const [r, g, b, a] = from.map((channel, i) => channel + (to[i] - channel) * amount)
+  return `rgba(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}, ${a / 255})`
 }

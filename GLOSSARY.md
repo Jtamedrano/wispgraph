@@ -33,7 +33,7 @@ A mounted, interactive rendering of one graph in a page element.
 _Avoid_: Canvas, renderer, widget
 
 **Style rule**:
-A rule of the app's that gives nodes or edges a color or size, and edges a dash, from their kind or attributes. Hover, selection, and dimming are drawn over it, and keep an edge's dash.
+A rule of the app's that gives nodes or edges a color or size, edges a dash, and nodes a node template, from their kind or attributes. Hover, selection, and dimming are drawn over it, and keep an edge's dash.
 _Avoid_: Theme (the colors for those three states), mapping
 
 **Node template**:
