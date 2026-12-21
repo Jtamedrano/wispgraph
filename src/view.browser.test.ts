@@ -492,6 +492,45 @@ test('a box node shows no dot, and can still be hovered', async () => {
   await expect.poll(() => seen).toEqual(['a'])
 })
 
+test('a label is drawn over every node, selected and hovered ones included', async () => {
+  const graph = toGraph({
+    version: 1,
+    nodes: [
+      { id: 'a', metadata: { x: 0, y: 0, label: 'A long node label' } },
+      { id: 'b', metadata: { x: 0.001, y: 0 } },
+      // The view stretches the nodes over its size, so these keep a and b together in the middle.
+      { id: 'left', metadata: { x: -10, y: 0 } },
+      { id: 'right', metadata: { x: 10, y: 0 } },
+    ],
+    edges: [],
+  })
+  const { container, view } = await mounted(graph, {
+    // `a` is a box so that its label is shown at once; `b` is a dot big enough to cover it.
+    nodeStyle: (attributes) =>
+      attributes.label ? { size: 3, color: '#000000', template: 'box' } : { size: 100, color: '#00ff00' },
+    theme: { selectionColor: '#00ff00', highlightColor: '#00ff00' },
+  })
+  const [{ x, y }] = view.getNodes()
+  // Black pixels within the box: the label's text, if it is not painted over.
+  const inked = async () => {
+    const painted = await snapshot(container)
+    let count = 0
+    for (let dx = -50; dx < 50; dx++) {
+      const [red, green, blue, alpha] = painted.getImageData(Math.round(x + dx), Math.round(y), 1, 1).data
+      if (alpha > 200 && red < 80 && green < 80 && blue < 80) count++
+    }
+    return count
+  }
+  expect(await inked()).toBeGreaterThan(0)
+
+  view.select(['b'])
+  await expect.poll(inked).toBeGreaterThan(0) // after the redraw the selection asks for
+
+  view.select([])
+  await userEvent.hover(container, { position: { x: x + 40, y: y + 30 } }) // on b, clear of a's label
+  await expect.poll(inked).toBeGreaterThan(0)
+})
+
 test('an app can draw nodes its own way with nodeTemplates', async () => {
   const graph = labeled()
   const { container, view } = await mounted(graph, {

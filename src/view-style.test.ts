@@ -11,12 +11,7 @@ test('with no state, the style rule is drawn', () => {
 })
 
 test('hover highlights over the rule and keeps its size', () => {
-  // The label goes up a layer with the node, or the backing would cover it.
-  expect(nodeLook(rule, { ...none, isHovered: true }, theme)).toMatchObject({
-    color: 'hover',
-    size: 7,
-    labelDepth: 'topNodes',
-  })
+  expect(nodeLook(rule, { ...none, isHovered: true }, theme)).toMatchObject({ color: 'hover', size: 7, labelVisibility: 'visible' })
   expect(edgeLook(rule, { ...none, isHovered: true }, theme)).toEqual({ color: 'hover', size: 7 })
 })
 
@@ -27,7 +22,6 @@ test('a selected node is not shown by color alone', () => {
     labelVisibility: 'visible',
     backdropVisibility: 'visible',
     depth: 'topNodes',
-    labelDepth: 'topNodes',
   })
 })
 

@@ -133,6 +133,9 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
   const hoverFade = new Map<string, { amount: number; target: 0 | 1 }>()
   const sigma = new Sigma(graph, container, {
     primitives: {
+      // Sigma draws a node's label just above its own layer, so a raised (hovered or selected) node would cover the labels of the rest.
+      // Every label goes in a layer of its own, over all the nodes.
+      depthLayers: ['edges', 'topEdges', 'nodes', 'topNodes', 'labels'],
       edges: {
         variables: { dashSize: { type: 'number', default: SOLID_DASH }, gapSize: { type: 'number', default: 1 } },
         // The one layer draws every edge: a solid edge is one dash longer than any screen, and the pattern starts at
@@ -169,6 +172,7 @@ export async function mount(container: HTMLElement, graph: AbstractGraph, option
         // Under the look, so that hover, selection, and dimming win.
         ...templateLook(templates, template, { color: look.color ?? data.color, backgroundColor: theme.backgroundColor }),
         ...look,
+        labelDepth: 'labels',
         visibility: visibility(isHidden(id)),
       }
       // Sigma shows or hides a label at once, by node size and room. So a label that is not otherwise shown is always
