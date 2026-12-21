@@ -63,19 +63,13 @@ export function nodeLook(style: Style | undefined, state: ItemState, theme: Them
   return {
     ...withoutUndefined(style),
     ...(isDimmed && { color: theme.dimColor, labelVisibility: 'hidden' as const }),
-    // Sigma raises a hovered node a layer; its label must follow, or the backing covers it.
-    ...(isHovered && {
-      color: theme.highlightColor,
-      labelVisibility: 'visible' as const,
-      labelDepth: 'topNodes' as const,
-    }),
+    ...(isHovered && { color: theme.highlightColor, labelVisibility: 'visible' as const }),
     // The label and its backing, so that selection is not color alone.
     ...(isHighlighted && {
       color: theme.selectionColor,
       labelVisibility: 'visible' as const,
       backdropVisibility: 'visible' as const,
       depth: 'topNodes' as const,
-      labelDepth: 'topNodes' as const,
     }),
   }
 }
